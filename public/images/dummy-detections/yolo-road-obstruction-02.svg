@@ -1,0 +1,83 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="sky2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#bae6fd"/>
+      <stop offset="100%" stop-color="#f1f5f9"/>
+    </linearGradient>
+    <linearGradient id="drive2" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#64748b"/>
+      <stop offset="100%" stop-color="#334155"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky & Campus Building (Gedung FIT style) -->
+  <rect width="800" height="165" fill="url(#sky2)"/>
+  <rect x="90" y="25" width="620" height="135" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="90" y="25" width="620" height="16" fill="#991b1b"/>
+  <g fill="#475569" opacity="0.65">
+    <rect x="120" y="55" width="70" height="32" rx="2"/><rect x="210" y="55" width="70" height="32" rx="2"/>
+    <rect x="300" y="55" width="70" height="32" rx="2"/><rect x="390" y="55" width="70" height="32" rx="2"/>
+    <rect x="480" y="55" width="70" height="32" rx="2"/><rect x="570" y="55" width="70" height="32" rx="2"/>
+    <rect x="120" y="102" width="70" height="32" rx="2"/><rect x="210" y="102" width="70" height="32" rx="2"/>
+    <rect x="480" y="102" width="70" height="32" rx="2"/><rect x="570" y="102" width="70" height="32" rx="2"/>
+  </g>
+  <!-- Building Entrance Canopy -->
+  <rect x="310" y="108" width="180" height="52" fill="#1e293b"/>
+  <rect x="300" y="100" width="200" height="12" fill="#dc2626"/>
+
+  <!-- Pedestrian Walkway (Paving Block Area) -->
+  <rect x="0" y="160" width="800" height="72" fill="#e2e8f0"/>
+  <g stroke="#cbd5e1" stroke-width="1.5">
+    <line x1="0" y1="184" x2="800" y2="184"/>
+    <line x1="0" y1="208" x2="800" y2="208"/>
+    <line x1="120" y1="160" x2="120" y2="232"/><line x1="280" y1="160" x2="280" y2="232"/>
+    <line x1="440" y1="160" x2="440" y2="232"/><line x1="600" y1="160" x2="600" y2="232"/>
+  </g>
+  <!-- Yellow Tactile / No-Obstruction Edge -->
+  <rect x="0" y="230" width="800" height="10" fill="#f59e0b"/>
+
+  <!-- Narrow Campus Driveway -->
+  <rect x="0" y="240" width="800" height="210" fill="url(#drive2)"/>
+  <line x1="0" y1="355" x2="800" y2="355" stroke="#f8fafc" stroke-width="3" stroke-dasharray="28 20" opacity="0.6"/>
+
+  <!-- Bollards along left & right -->
+  <g fill="#f59e0b" stroke="#78350f" stroke-width="1.5">
+    <rect x="64" y="205" width="10" height="32" rx="3"/>
+    <rect x="134" y="205" width="10" height="32" rx="3"/>
+    <rect x="650" y="205" width="10" height="32" rx="3"/>
+    <rect x="720" y="205" width="10" height="32" rx="3"/>
+  </g>
+
+  <!-- VIOLATION: Two Scooters Blocking Walkway & Narrow Lane (x:24%..70%, y:42%..80%) -->
+  <!-- x=192..560, y=189..360 -->
+  <!-- Scooter 1 (Blue/Silver) angled across walkway edge -->
+  <g transform="translate(205, 198)">
+    <ellipse cx="95" cy="126" rx="85" ry="15" fill="#0f172a" opacity="0.5"/>
+    <circle cx="40" cy="108" r="23" fill="#0f172a"/>
+    <circle cx="40" cy="108" r="12" fill="#94a3b8"/>
+    <circle cx="150" cy="110" r="23" fill="#0f172a"/>
+    <circle cx="150" cy="110" r="12" fill="#94a3b8"/>
+    <path d="M30 62 L84 60 L102 82 L134 82 L148 56 L160 64 L152 106 L34 102 Z" fill="#0284c7"/>
+    <path d="M40 56 Q68 50 92 60 L82 68 L42 64 Z" fill="#1e293b"/>
+    <line x1="138" y1="42" x2="150" y2="110" stroke="#cbd5e1" stroke-width="5" stroke-linecap="round"/>
+    <line x1="125" y1="42" x2="152" y2="40" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="158" cy="70" rx="6" ry="7" fill="#fef08a"/>
+  </g>
+
+  <!-- Scooter 2 (Dark Matte / Yellow Accent) obstructing driveway next to Scooter 1 -->
+  <g transform="translate(365, 212)">
+    <ellipse cx="95" cy="128" rx="88" ry="15" fill="#0f172a" opacity="0.55"/>
+    <circle cx="42" cy="110" r="24" fill="#0f172a"/>
+    <circle cx="42" cy="110" r="13" fill="#64748b"/>
+    <circle cx="152" cy="110" r="24" fill="#0f172a"/>
+    <circle cx="152" cy="110" r="13" fill="#64748b"/>
+    <path d="M26 60 L88 58 L112 80 L138 78 L148 52 L162 62 L152 106 L32 104 Z" fill="#1e293b"/>
+    <path d="M44 74 L92 74 L102 92 L40 90 Z" fill="#eab308"/>
+    <path d="M36 54 Q66 48 92 58 L84 65 L38 62 Z" fill="#0f172a"/>
+    <line x1="140" y1="40" x2="152" y2="110" stroke="#94a3b8" stroke-width="5" stroke-linecap="round"/>
+    <line x1="128" y1="40" x2="154" y2="38" stroke="#0f172a" stroke-width="6" stroke-linecap="round"/>
+    <ellipse cx="160" cy="68" rx="7" ry="6" fill="#fef9c3"/>
+  </g>
+
+  <rect width="800" height="450" fill="none" stroke="#0f172a" stroke-width="14" opacity="0.18"/>
+</svg>

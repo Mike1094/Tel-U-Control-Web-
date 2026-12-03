@@ -35,4 +35,8 @@ return [
         ],
     ],
 
+    'iot_ml' => [
+        'api_key' => env('IOT_ML_API_KEY', 'telu-iot-ml-secret-key'),
+    ],
+
 ];

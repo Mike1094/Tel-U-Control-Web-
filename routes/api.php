@@ -5,6 +5,8 @@ use App\Http\Controllers\Api\CctvController;
 use App\Http\Controllers\Api\DashboardController;
 use App\Http\Controllers\Api\GateController;
 use App\Http\Controllers\Api\LostFoundController;
+use App\Http\Controllers\Api\NotificationController as ApiNotificationController;
+use App\Http\Controllers\Api\ParkingViolationController as ApiParkingViolationController;
 use App\Http\Controllers\Api\ReportController;
 use App\Http\Controllers\Api\TrafficController;
 use App\Http\Controllers\Api\UserController;
@@ -41,6 +43,9 @@ Route::prefix('v1')->group(function () {
 
     // Public CCTV List (only online)
     Route::get('/cctv', [CctvController::class, 'index']);
+
+    // IoT & ML Ingestion Contract (Device API Key via X-Device-Api-Key header)
+    Route::post('/iot/parking-violations', [ApiParkingViolationController::class, 'ingestIotMl']);
 });
 
 // ============================================================================
@@ -143,6 +148,33 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
             Route::patch('/{cctv}/status', [CctvController::class, 'updateStatus']);
             Route::delete('/{cctv}', [CctvController::class, 'destroy']);
         });
+    });
+
+    // --------------------------------------------------------------------
+    // PARKING VIOLATIONS (Pelanggaran Parkir)
+    // --------------------------------------------------------------------
+    Route::prefix('parking-violations')->middleware('role:admin,satpam,civitas')->group(function () {
+        Route::get('/', [ApiParkingViolationController::class, 'index']);
+        Route::post('/', [ApiParkingViolationController::class, 'store'])
+            ->middleware('role:civitas');
+        Route::get('/statistics', [ApiParkingViolationController::class, 'statistics'])
+            ->middleware('role:admin');
+        Route::get('/{parkingViolation}', [ApiParkingViolationController::class, 'show']);
+        Route::patch('/{parkingViolation}/validate', [ApiParkingViolationController::class, 'validateViolation'])
+            ->middleware('role:admin');
+        Route::patch('/{parkingViolation}/take', [ApiParkingViolationController::class, 'take'])
+            ->middleware('role:satpam');
+        Route::post('/{parkingViolation}/complete', [ApiParkingViolationController::class, 'complete'])
+            ->middleware('role:satpam');
+    });
+
+    // --------------------------------------------------------------------
+    // NOTIFICATIONS
+    // --------------------------------------------------------------------
+    Route::prefix('notifications')->group(function () {
+        Route::get('/', [ApiNotificationController::class, 'index']);
+        Route::patch('/read-all', [ApiNotificationController::class, 'markAllAsRead']);
+        Route::patch('/{notificationLog}/read', [ApiNotificationController::class, 'markAsRead']);
     });
 
     // --------------------------------------------------------------------

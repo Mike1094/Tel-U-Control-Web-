@@ -20,6 +20,7 @@
 
     <style>
         body { font-family: 'Inter', sans-serif; }
+        [x-cloak] { display: none !important; }
     </style>
 </head>
 <body class="bg-gray-100" x-data="{ sidebarOpen: false }">
@@ -100,6 +101,26 @@
                 </svg>
                 <span>Lalu Lintas & Gate</span>
             </a>
+
+            @if(in_array(Auth::user()->role, ['civitas', 'admin', 'satpam']))
+            @php
+                $parkingMenuBadge = 0;
+                if (Auth::user()->role === 'admin') {
+                    $parkingMenuBadge = \App\Models\ParkingViolation::where('status', 'pending')->count();
+                } elseif (Auth::user()->role === 'satpam') {
+                    $parkingMenuBadge = \App\Models\ParkingViolation::where('status', 'validated')->count();
+                }
+            @endphp
+            <a href="{{ route('parking-violations.index') }}" class="sidebar-link {{ request()->routeIs('parking-violations.*') ? 'active' : '' }}">
+                <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/>
+                </svg>
+                <span class="flex-1">Pelanggaran Parkir</span>
+                @if($parkingMenuBadge > 0)
+                    <span class="ml-2 px-2 py-0.5 text-xs font-bold rounded-full bg-white text-red-700">{{ $parkingMenuBadge }}</span>
+                @endif
+            </a>
+            @endif
 
             @if(Auth::user()->role !== 'admin')
             <a href="{{ route('cctv.index') }}" class="sidebar-link {{ request()->routeIs('cctv.*') ? 'active' : '' }}">
@@ -182,13 +203,63 @@
 
                 <!-- Right Section -->
                 <div class="flex items-center space-x-4">
-                    <!-- Notifications (placeholder) -->
-                    <button class="relative p-2 rounded-lg hover:bg-gray-100 text-gray-600">
-                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
-                        </svg>
-                        <span class="notification-dot"></span>
-                    </button>
+                    <!-- Notifications (Live Polling) -->
+                    <div x-data="notificationBell('{{ route('notifications.poll') }}', '{{ route('notifications.read-all') }}', '{{ csrf_token() }}')"
+                         x-init="init()"
+                         class="relative">
+                        <button @click="open = !open" type="button" class="relative p-2 rounded-lg hover:bg-gray-100 text-gray-600 focus:outline-none" aria-label="Notifikasi">
+                            <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+                            </svg>
+                            <span x-show="unreadCount > 0"
+                                  x-text="unreadCount > 9 ? '9+' : unreadCount"
+                                  x-cloak
+                                  class="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 bg-red-600 text-white text-[10px] font-bold rounded-full flex items-center justify-center">
+                            </span>
+                        </button>
+
+                        <div x-show="open"
+                             @click.away="open = false"
+                             x-cloak
+                             x-transition:enter="transition ease-out duration-100"
+                             x-transition:enter-start="transform opacity-0 scale-95"
+                             x-transition:enter-end="transform opacity-100 scale-100"
+                             x-transition:leave="transition ease-in duration-75"
+                             x-transition:leave-start="transform opacity-100 scale-100"
+                             x-transition:leave-end="transform opacity-0 scale-95"
+                             class="absolute right-0 mt-2 w-80 md:w-96 bg-white rounded-xl shadow-xl border border-gray-200 z-50 overflow-hidden">
+                            <div class="px-4 py-3 border-b border-gray-100 flex items-center justify-between bg-gray-50">
+                                <div class="flex items-center space-x-2">
+                                    <span class="text-sm font-semibold text-gray-900">Notifikasi</span>
+                                    <span x-show="unreadCount > 0" x-text="unreadCount + ' baru'" class="px-2 py-0.5 text-xs font-medium bg-red-100 text-red-700 rounded-full"></span>
+                                </div>
+                                <button x-show="unreadCount > 0" @click="markAllRead()" type="button" class="text-xs font-medium text-red-600 hover:text-red-700">
+                                    Tandai semua dibaca
+                                </button>
+                            </div>
+                            <div class="max-h-80 overflow-y-auto divide-y divide-gray-100">
+                                <template x-if="notifications.length === 0">
+                                    <div class="px-4 py-8 text-center text-sm text-gray-500">
+                                        Belum ada notifikasi saat ini.
+                                    </div>
+                                </template>
+                                <template x-for="item in notifications" :key="item.id">
+                                    <button type="button"
+                                            @click="openNotification(item)"
+                                            class="w-full text-left px-4 py-3 hover:bg-gray-50 transition-colors flex items-start space-x-3"
+                                            :class="{ 'bg-red-50/40': !item.is_read }">
+                                        <span class="mt-1.5 w-2 h-2 rounded-full flex-shrink-0"
+                                              :class="item.is_read ? 'bg-gray-300' : 'bg-red-600'"></span>
+                                        <div class="flex-1 min-w-0">
+                                            <p class="text-sm font-medium text-gray-900 truncate" x-text="item.title"></p>
+                                            <p class="text-xs text-gray-600 mt-0.5 line-clamp-2" x-text="item.message"></p>
+                                            <p class="text-[11px] text-gray-400 mt-1" x-text="item.time_ago"></p>
+                                        </div>
+                                    </button>
+                                </template>
+                            </div>
+                        </div>
+                    </div>
 
                     <!-- User Dropdown -->
                     <div x-data="{ open: false }" class="relative">
@@ -270,6 +341,55 @@
                 Alpine.store('sidebarOpen', false);
             }
         });
+
+        function notificationBell(pollUrl, readAllUrl, csrfToken) {
+            return {
+                open: false,
+                unreadCount: 0,
+                notifications: [],
+                timer: null,
+                init() {
+                    this.fetchNotifications();
+                    this.timer = setInterval(() => this.fetchNotifications(), 10000);
+                },
+                async fetchNotifications() {
+                    try {
+                        const res = await fetch(pollUrl, { headers: { 'Accept': 'application/json' } });
+                        if (!res.ok) return;
+                        const data = await res.json();
+                        this.unreadCount = data.unread_count || 0;
+                        this.notifications = data.notifications || [];
+                    } catch (e) {}
+                },
+                async openNotification(item) {
+                    try {
+                        await fetch(`/notifications/${item.id}/read`, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': csrfToken,
+                                'Accept': 'application/json',
+                            },
+                        });
+                    } catch (e) {}
+                    window.location.href = item.url;
+                },
+                async markAllRead() {
+                    try {
+                        const res = await fetch(readAllUrl, {
+                            method: 'POST',
+                            headers: {
+                                'X-CSRF-TOKEN': csrfToken,
+                                'Accept': 'application/json',
+                            },
+                        });
+                        if (res.ok) {
+                            this.unreadCount = 0;
+                            this.notifications = this.notifications.map(n => ({ ...n, is_read: true }));
+                        }
+                    } catch (e) {}
+                }
+            };
+        }
     </script>
 </body>
 </html>

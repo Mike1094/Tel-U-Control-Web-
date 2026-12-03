@@ -1,0 +1,89 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450" width="800" height="450">
+  <defs>
+    <linearGradient id="sky3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#93c5fd"/>
+      <stop offset="100%" stop-color="#e0f2fe"/>
+    </linearGradient>
+    <linearGradient id="lot3" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#475569"/>
+      <stop offset="100%" stop-color="#1e293b"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Sky & Campus Trees/Buildings -->
+  <rect width="800" height="135" fill="url(#sky3)"/>
+  <rect x="30" y="35" width="320" height="95" fill="#e2e8f0" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="30" y="28" width="320" height="12" fill="#b91c1c"/>
+  <rect x="460" y="45" width="310" height="85" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="2"/>
+  <rect x="460" y="38" width="310" height="10" fill="#b91c1c"/>
+
+  <!-- Parking Lot Asphalt -->
+  <rect x="0" y="130" width="800" height="320" fill="url(#lot3)"/>
+
+  <!-- White Parking Bay Lines -->
+  <g stroke="#f8fafc" stroke-width="4" opacity="0.85">
+    <line x1="80" y1="145" x2="60" y2="260"/>
+    <line x1="230" y1="145" x2="220" y2="260"/>
+    <line x1="380" y1="145" x2="380" y2="260"/>
+    <line x1="530" y1="145" x2="540" y2="260"/>
+    <line x1="680" y1="145" x2="700" y2="260"/>
+    <line x1="60" y1="260" x2="700" y2="260" stroke-dasharray="14 10" opacity="0.5"/>
+  </g>
+
+  <!-- Properly Parked Cars in Bays -->
+  <!-- Parked Car 1 (White) -->
+  <g transform="translate(88, 138)">
+    <rect x="10" y="25" width="110" height="86" rx="14" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2"/>
+    <rect x="22" y="38" width="86" height="44" rx="8" fill="#334155"/>
+    <rect x="28" y="44" width="74" height="30" rx="5" fill="#e2e8f0"/>
+    <rect x="18" y="102" width="20" height="6" rx="2" fill="#ef4444"/>
+    <rect x="92" y="102" width="20" height="6" rx="2" fill="#ef4444"/>
+  </g>
+
+  <!-- Parked Car 2 (Blue) -->
+  <g transform="translate(242, 138)">
+    <rect x="10" y="25" width="110" height="86" rx="14" fill="#2563eb" stroke="#1d4ed8" stroke-width="2"/>
+    <rect x="22" y="38" width="86" height="44" rx="8" fill="#1e293b"/>
+    <rect x="28" y="44" width="74" height="30" rx="5" fill="#3b82f6"/>
+    <rect x="18" y="102" width="20" height="6" rx="2" fill="#ef4444"/>
+    <rect x="92" y="102" width="20" height="6" rx="2" fill="#ef4444"/>
+  </g>
+
+  <!-- Parked Car 3 (Dark Gray) -->
+  <g transform="translate(402, 138)">
+    <rect x="10" y="25" width="110" height="86" rx="14" fill="#475569" stroke="#334155" stroke-width="2"/>
+    <rect x="22" y="38" width="86" height="44" rx="8" fill="#0f172a"/>
+    <rect x="28" y="44" width="74" height="30" rx="5" fill="#64748b"/>
+    <rect x="18" y="102" width="20" height="6" rx="2" fill="#ef4444"/>
+    <rect x="92" y="102" width="20" height="6" rx="2" fill="#ef4444"/>
+  </g>
+
+  <!-- VIOLATION: Sedan Double-Parked Parallel Behind Parked Cars (x:30%..72%, y:40%..76%) -->
+  <!-- x=240..576, y=180..342 -->
+  <g transform="translate(250, 212)">
+    <!-- Shadow -->
+    <ellipse cx="158" cy="112" rx="154" ry="20" fill="#0f172a" opacity="0.6"/>
+    <!-- Wheels -->
+    <circle cx="62" cy="96" r="22" fill="#0f172a"/>
+    <circle cx="62" cy="96" r="11" fill="#94a3b8"/>
+    <circle cx="250" cy="96" r="22" fill="#0f172a"/>
+    <circle cx="250" cy="96" r="11" fill="#94a3b8"/>
+    <!-- Car Body (Silver Sedan) -->
+    <path d="M18 68 L26 42 L74 36 L112 10 L208 10 L254 38 L294 48 L302 74 L292 94 L22 94 Z" fill="#cbd5e1" stroke="#94a3b8" stroke-width="2"/>
+    <!-- Roof & Windows -->
+    <path d="M84 36 L116 14 L204 14 L242 38 Z" fill="#1e293b"/>
+    <path d="M92 34 L118 18 L156 18 L156 34 Z" fill="#64748b"/>
+    <path d="M162 18 L200 18 L232 34 L162 34 Z" fill="#64748b"/>
+    <!-- Door Line & Handles -->
+    <line x1="158" y1="36" x2="158" y2="88" stroke="#64748b" stroke-width="2"/>
+    <rect x="132" y="48" width="14" height="4" rx="2" fill="#475569"/>
+    <rect x="184" y="48" width="14" height="4" rx="2" fill="#475569"/>
+    <!-- Headlights / Taillights -->
+    <rect x="18" y="48" width="12" height="14" rx="3" fill="#ef4444"/>
+    <rect x="288" y="52" width="12" height="14" rx="3" fill="#fef08a"/>
+    <!-- Plate -->
+    <rect x="14" y="72" width="16" height="8" rx="1" fill="#0f172a"/>
+  </g>
+
+  <rect width="800" height="450" fill="none" stroke="#0f172a" stroke-width="14" opacity="0.18"/>
+</svg>

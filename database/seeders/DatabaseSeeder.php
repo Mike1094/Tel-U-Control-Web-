@@ -47,6 +47,7 @@ class DatabaseSeeder extends Seeder
 
         $this->call([
             GateSeeder::class,
+            ParkingViolationSeeder::class,
         ]);
     }
 }

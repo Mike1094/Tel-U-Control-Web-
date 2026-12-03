@@ -8,6 +8,8 @@ use App\Http\Controllers\TrafficController;
 use App\Http\Controllers\AdminUserController;
 use App\Http\Controllers\CctvController;
 use App\Http\Controllers\GateController;
+use App\Http\Controllers\NotificationController;
+use App\Http\Controllers\ParkingViolationController;
 use Illuminate\Support\Facades\Route;
 
 
@@ -50,6 +52,39 @@ Route::middleware('auth')->group(function () {
 Route::get('/cctv', [CctvController::class, 'index'])
     ->name('cctv.index')
     ->middleware(['auth', 'verified']);
+
+
+// --- BAGIAN PELANGGARAN PARKIR ---
+Route::middleware(['auth', 'role:admin,satpam,civitas'])
+    ->prefix('pelanggaran-parkir')
+    ->name('parking-violations.')
+    ->group(function () {
+        Route::get('/', [ParkingViolationController::class, 'index'])->name('index');
+        Route::get('/create', [ParkingViolationController::class, 'create'])->name('create');
+        Route::post('/', [ParkingViolationController::class, 'store'])->name('store');
+        Route::post('/simulate', [ParkingViolationController::class, 'simulate'])
+            ->middleware('role:admin')
+            ->name('simulate');
+        Route::get('/{parkingViolation}', [ParkingViolationController::class, 'show'])->name('show');
+        Route::delete('/{parkingViolation}', [ParkingViolationController::class, 'destroy'])->name('destroy');
+        Route::patch('/{parkingViolation}/validate', [ParkingViolationController::class, 'validateViolation'])
+            ->middleware('role:admin')
+            ->name('validate');
+        Route::patch('/{parkingViolation}/take', [ParkingViolationController::class, 'take'])
+            ->middleware('role:satpam')
+            ->name('take');
+        Route::post('/{parkingViolation}/complete', [ParkingViolationController::class, 'complete'])
+            ->middleware('role:satpam')
+            ->name('complete');
+    });
+
+
+// --- BAGIAN NOTIFIKASI ---
+Route::middleware('auth')->prefix('notifications')->name('notifications.')->group(function () {
+    Route::get('/poll', [NotificationController::class, 'poll'])->name('poll');
+    Route::post('/read-all', [NotificationController::class, 'markAllAsRead'])->name('read-all');
+    Route::post('/{notificationLog}/read', [NotificationController::class, 'markAsRead'])->name('read');
+});
 
 
 // --- BAGIAN PROFILE USER ---

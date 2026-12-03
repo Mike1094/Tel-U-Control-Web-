@@ -123,6 +123,59 @@
         </div>
     </div>
 
+    <!-- Parking Violation Tasks Queue (Satpam Open Pool) -->
+    <div class="card mb-8 border border-red-100">
+        <div class="card-header">
+            <div>
+                <h3 class="text-lg font-semibold text-gray-900">Tugas Penertiban Pelanggaran Parkir</h3>
+                <p class="text-xs text-gray-500">
+                    Tiket tervalidasi siap diambil regu Satpam • Sedang Anda tangani: <strong>{{ $myInProgressParking ?? 0 }}</strong>
+                </p>
+            </div>
+            <a href="{{ route('parking-violations.index') }}" class="btn btn-sm btn-outline-primary">Buka Pelanggaran Parkir</a>
+        </div>
+        <div class="overflow-x-auto">
+            @if(($readyParkingTasks ?? collect())->isEmpty())
+                <div class="empty-state py-8">
+                    <p class="text-gray-500">Tidak ada tugas penertiban parkir yang menunggu.</p>
+                </div>
+            @else
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Tiket</th>
+                            <th>Lokasi & Jenis</th>
+                            <th>Sumber Deteksi</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($readyParkingTasks as $pv)
+                        <tr>
+                            <td class="font-mono font-semibold">{{ $pv->ticket_code }}</td>
+                            <td>
+                                <div class="font-medium text-gray-900">{{ $pv->location }}</div>
+                                <div class="text-xs text-gray-500">{{ $pv->violation_type_label }} • {{ $pv->vehicle_type_label }}</div>
+                            </td>
+                            <td>@include('parking-violations.partials.source-badge', ['violation' => $pv])</td>
+                            <td>
+                                <div class="flex space-x-2">
+                                    <a href="{{ route('parking-violations.show', $pv) }}" class="btn btn-sm btn-outline-primary">Detail</a>
+                                    <form action="{{ route('parking-violations.take', $pv) }}" method="POST" class="inline">
+                                        @csrf
+                                        @method('PATCH')
+                                        <button type="submit" class="btn btn-sm btn-primary">Proses</button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
+        </div>
+    </div>
+
     <!-- Recent Traffic Updates -->
     <div class="card mb-8">
         <div class="card-header">

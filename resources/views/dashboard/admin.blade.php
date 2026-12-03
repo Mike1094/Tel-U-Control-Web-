@@ -74,7 +74,21 @@
 
 
     <!-- Additional Stats Row -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div class="stat-card">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-gray-500">Pelanggaran Parkir</p>
+                    <p class="text-2xl font-bold text-red-600 mt-1">{{ $parkingStats['pending'] ?? 0 }}</p>
+                    <p class="text-xs text-gray-400 mt-1">Pending dari {{ $parkingStats['total'] ?? 0 }} total</p>
+                </div>
+                <div class="w-10 h-10 bg-red-100 rounded-full flex items-center justify-center">
+                    <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/>
+                    </svg>
+                </div>
+            </div>
+        </div>
         <div class="stat-card">
             <div class="flex items-center justify-between">
                 <div>
@@ -178,7 +192,57 @@
                     </svg>
                     <span>Traffic & Gate</span>
                 </a>
+                <a href="{{ route('parking-violations.index') }}" class="quick-action-card">
+                    <svg fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M5.07 19h13.86c1.54 0 2.5-1.67 1.73-3L13.73 4c-.77-1.33-2.69-1.33-3.46 0L3.34 16c-.77 1.33.19 3 1.73 3z"/>
+                    </svg>
+                    <span>Pelanggaran Parkir</span>
+                </a>
             </div>
+        </div>
+    </div>
+
+    <!-- Pending Parking Violations Table -->
+    <div class="card mb-8">
+        <div class="card-header">
+            <h3 class="text-lg font-semibold text-gray-900">Pelanggaran Parkir Menunggu Verifikasi</h3>
+            <a href="{{ route('parking-violations.index') }}" class="btn btn-sm btn-outline-primary">Buka Modul</a>
+        </div>
+        <div class="overflow-x-auto">
+            @if(($pendingParkingViolations ?? collect())->isEmpty())
+                <div class="empty-state py-8">
+                    <p class="empty-state-title">Tidak ada pelanggaran parkir pending</p>
+                    <p class="empty-state-description">Semua tiket pelanggaran parkir sudah diverifikasi.</p>
+                </div>
+            @else
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Tiket</th>
+                            <th>Lokasi</th>
+                            <th>Sumber</th>
+                            <th>Pelapor</th>
+                            <th>Aksi</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($pendingParkingViolations as $pv)
+                        <tr>
+                            <td class="font-mono font-semibold">{{ $pv->ticket_code }}</td>
+                            <td>
+                                <div class="font-medium">{{ $pv->location }}</div>
+                                <div class="text-xs text-gray-500">{{ $pv->violation_type_label }}</div>
+                            </td>
+                            <td>@include('parking-violations.partials.source-badge', ['violation' => $pv])</td>
+                            <td class="text-sm">{{ $pv->getDisplayReporterFor(Auth::user()) }}</td>
+                            <td>
+                                <a href="{{ route('parking-violations.show', $pv) }}" class="btn btn-sm btn-primary">Verifikasi</a>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            @endif
         </div>
     </div>
 
