@@ -8,6 +8,7 @@ use App\Models\LostFoundItem;
 use App\Models\Report;
 use App\Models\TrafficUpdate;
 use App\Models\User;
+use App\Services\SvmMockClassifier;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -66,6 +67,10 @@ class DashboardController extends Controller
         $pendingReports = Report::where('status', 'pending')->with('user')->latest()->get();
         $pendingLostFound = LostFoundItem::where('status', 'pending')->with('user')->latest()->get();
 
+        // Hybrid Machine Learning SVM & SLA monitoring dataset
+        $allReportsForSvm = Report::with('user')->latest()->take(20)->get();
+        $svmData = SvmMockClassifier::buildHybridDataset($allReportsForSvm);
+
         return view('dashboard.admin', compact(
             'stats',
             'reportStats',
@@ -74,7 +79,8 @@ class DashboardController extends Controller
             'gatesCount',
             'cctvCount',
             'pendingReports',
-            'pendingLostFound'
+            'pendingLostFound',
+            'svmData'
         ));
     }
 
@@ -100,7 +106,11 @@ class DashboardController extends Controller
             'tutup' => $gates->where('status', 'closed')->count(),
         ];
 
-        return view('dashboard.satpam', compact('gates', 'trafficUpdates', 'foundItems', 'gateStats'));
+        // Hybrid Machine Learning SVM & SLA emergency dataset for Satpam
+        $allReportsForSvm = Report::with('user')->latest()->take(20)->get();
+        $svmData = SvmMockClassifier::buildHybridDataset($allReportsForSvm);
+
+        return view('dashboard.satpam', compact('gates', 'trafficUpdates', 'foundItems', 'gateStats', 'svmData'));
     }
 
     private function civitasDashboard()

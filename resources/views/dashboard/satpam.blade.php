@@ -1,6 +1,8 @@
 <x-app-layout>
     <x-slot name="header">Dashboard Satpam</x-slot>
 
+    @include('dashboard.partials.svm-styles')
+
     <!-- Gate Status Overview -->
     <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
         <div class="stat-card text-center">
@@ -24,6 +26,169 @@
             <p class="text-sm text-gray-500">Tutup</p>
         </div>
     </div>
+
+    <!-- =============================================================== -->
+    <!-- SATPAM EMERGENCY SVM (CRITICAL / HIGH) & SLA FIELD ALERT PANEL  -->
+    <!-- =============================================================== -->
+    <div id="satpam-svm-section" style="margin-bottom: 32px;">
+        <!-- Emergency Alert Banner -->
+        <div class="svm-alert-banner">
+            <div class="svm-banner-title-wrap">
+                <div class="svm-banner-icon">
+                    <svg width="24" height="24" fill="none" stroke="#ffffff" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                    </svg>
+                </div>
+                <div>
+                    <h2 style="font-size: 16px; font-weight: 700; margin: 0;">Peringatan Darurat Klasifikasi SVM &amp; Pengamanan SLA Lapangan</h2>
+                    <p style="font-size: 12px; color: #fee2e2; margin: 3px 0 0;">
+                        Terdeteksi <strong>{{ $svmData['urgencyCounts']['critical'] }} laporan Critical (SLA Maks. 4 Jam)</strong> dan <strong>{{ $svmData['urgencyCounts']['high'] }} laporan High (SLA Maks. 24 Jam)</strong> oleh model TF-IDF + LinearSVC untuk segera ditindaklanjuti di lapangan.
+                    </p>
+                </div>
+            </div>
+            <div class="svm-banner-metrics">
+                <span class="svm-metric-pill"><span class="svm-pulse"></span> Auto-Assign Satpam &amp; Teknisi</span>
+                <span class="svm-metric-pill">Prioritas Darurat: {{ count($svmData['satpamPriorityTickets']) }} Tiket</span>
+            </div>
+        </div>
+
+        <!-- 4 Mini SVM Urgency Cards -->
+        <div class="svm-grid-4">
+            <div class="svm-stat-card svm-stat-critical">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <p style="font-size:12px; font-weight:600; color:#991b1b; margin:0;">Critical (Darurat)</p>
+                        <p style="font-size:24px; font-weight:700; color:#111827; margin:2px 0;">{{ $svmData['urgencyCounts']['critical'] }}</p>
+                        <p style="font-size:11px; color:#6b7280; margin:0;">SLA <= 4 Jam · Pengamanan Instan</p>
+                    </div>
+                    <span class="svm-badge svm-urg-critical">Siaga 1</span>
+                </div>
+            </div>
+            <div class="svm-stat-card svm-stat-high">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <p style="font-size:12px; font-weight:600; color:#9a3412; margin:0;">High (Tinggi)</p>
+                        <p style="font-size:24px; font-weight:700; color:#111827; margin:2px 0;">{{ $svmData['urgencyCounts']['high'] }}</p>
+                        <p style="font-size:11px; color:#6b7280; margin:0;">SLA <= 24 Jam · Prioritas Tinggi</p>
+                    </div>
+                    <span class="svm-badge svm-urg-high">Siaga 2</span>
+                </div>
+            </div>
+            <div class="svm-stat-card svm-stat-medium">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <p style="font-size:12px; font-weight:600; color:#92400e; margin:0;">Medium (Sedang)</p>
+                        <p style="font-size:24px; font-weight:700; color:#111827; margin:2px 0;">{{ $svmData['urgencyCounts']['medium'] }}</p>
+                        <p style="font-size:11px; color:#6b7280; margin:0;">SLA <= 48 Jam · Giliran Kerja</p>
+                    </div>
+                    <span class="svm-badge svm-urg-medium">Normal</span>
+                </div>
+            </div>
+            <div class="svm-stat-card svm-stat-low">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <p style="font-size:12px; font-weight:600; color:#1e40af; margin:0;">Low (Rendah)</p>
+                        <p style="font-size:24px; font-weight:700; color:#111827; margin:2px 0;">{{ $svmData['urgencyCounts']['low'] }}</p>
+                        <p style="font-size:11px; color:#6b7280; margin:0;">SLA <= 72 Jam · Pemeliharaan</p>
+                    </div>
+                    <span class="svm-badge svm-urg-low">Rutin</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Satpam Field Monitoring Table -->
+        <div class="card">
+            <div class="card-header" style="flex-wrap:wrap; gap:12px;">
+                <div>
+                    <h3 class="text-lg font-semibold text-gray-900">Pantauan Klasifikasi SVM &amp; SLA Prioritas Lapangan</h3>
+                    <p style="font-size:12px; color:#6b7280; margin-top:2px;">Fokus tiket Critical &amp; High hasil deteksi kata kunci TF-IDF + LinearSVC beserta panduan tindakan Satpam</p>
+                </div>
+                <div class="svm-filter-group" id="satpamSvmFilters">
+                    <button type="button" class="svm-filter-btn active" data-filter="priority">Prioritas Darurat (Critical &amp; High)</button>
+                    <button type="button" class="svm-filter-btn" data-filter="critical">Critical ({{ $svmData['urgencyCounts']['critical'] }})</button>
+                    <button type="button" class="svm-filter-btn" data-filter="high">High ({{ $svmData['urgencyCounts']['high'] }})</button>
+                    <button type="button" class="svm-filter-btn" data-filter="all">Semua Tingkat Urgensi ({{ count($svmData['allTickets']) }})</button>
+                </div>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="data-table svm-table" id="satpamSvmTable">
+                    <thead>
+                        <tr>
+                            <th>Tiket</th>
+                            <th>Laporan &amp; Lokasi Lapangan</th>
+                            <th>Kategori (SVM)</th>
+                            <th>Urgensi &amp; Confidence</th>
+                            <th>Target &amp; Sisa SLA</th>
+                            <th>Tindakan Pengamanan Lapangan</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($svmData['allTickets'] as $tkt)
+                        @php $isPriority = in_array($tkt['urgency_level'], ['critical', 'high'], true); @endphp
+                        <tr data-urgency="{{ $tkt['urgency_level'] }}" style="{{ $isPriority ? '' : 'display:none;' }}">
+                            <td>
+                                <div class="svm-ticket-code">{{ $tkt['ticket_code'] }}</div>
+                                <span class="{{ $tkt['source'] === 'live' ? 'svm-source-live' : 'svm-source-sim' }}" style="margin-top:4px;">
+                                    {{ $tkt['source_label'] }}
+                                </span>
+                            </td>
+                            <td style="max-width:220px;">
+                                <div style="font-weight:600; color:#111827;">{{ $tkt['title'] }}</div>
+                                <div style="font-size:12px; color:#6b7280; margin-top:2px;">{{ $tkt['location'] }}</div>
+                            </td>
+                            <td>
+                                <span class="svm-cat-chip">{{ $tkt['category'] }}</span>
+                            </td>
+                            <td>
+                                <span class="svm-badge svm-urg-{{ $tkt['urgency_level'] }}">{{ $tkt['urgency_label'] }}</span>
+                                <div style="font-size:11px; color:#6b7280; margin-top:4px;">Confidence: <strong>{{ str_replace('.', ',', (string) $tkt['confidence']) }}%</strong></div>
+                            </td>
+                            <td style="min-width:130px;">
+                                <div style="font-weight:600; font-size:12px; color:#111827;">{{ $tkt['sla_label'] }}</div>
+                                <div style="font-size:11px; color:#6b7280; margin-top:2px;">{{ $tkt['sla_remaining_label'] }}</div>
+                                <div class="svm-sla-track">
+                                    <div class="svm-sla-bar {{ $tkt['status'] === 'completed' ? 'svm-sla-bar-done' : 'svm-sla-bar-' . $tkt['urgency_level'] }}"
+                                         style="width: {{ $tkt['sla_progress_pct'] }}%;"></div>
+                                </div>
+                            </td>
+                            <td style="max-width:210px;">
+                                <div style="font-size:12px; color:#1f2937;">{{ $tkt['field_instruction'] }}</div>
+                                <div style="margin-top:4px;">
+                                    <span class="badge status-{{ $tkt['status'] }}">
+                                        {{ ucfirst(str_replace('_', ' ', $tkt['status'])) }}
+                                    </span>
+                                </div>
+                            </td>
+                        </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('#satpamSvmFilters .svm-filter-btn').forEach(function(btn) {
+                btn.addEventListener('click', function() {
+                    document.querySelectorAll('#satpamSvmFilters .svm-filter-btn').forEach(b => b.classList.remove('active'));
+                    btn.classList.add('active');
+                    const filter = btn.getAttribute('data-filter');
+                    document.querySelectorAll('#satpamSvmTable tbody tr').forEach(function(row) {
+                        const urg = row.getAttribute('data-urgency');
+                        if (filter === 'all') {
+                            row.style.display = '';
+                        } else if (filter === 'priority') {
+                            row.style.display = (urg === 'critical' || urg === 'high') ? '' : 'none';
+                        } else {
+                            row.style.display = (urg === filter) ? '' : 'none';
+                        }
+                    });
+                });
+            });
+        });
+    </script>
 
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
         <!-- Gates Management -->
