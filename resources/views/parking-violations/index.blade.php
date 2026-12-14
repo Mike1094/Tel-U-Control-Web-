@@ -9,7 +9,7 @@
             </p>
         </div>
         @if(Auth::user()->role === 'civitas')
-            <a href="{{ route('parking-violations.create') }}" class="btn btn-primary">
+            <a id="btn-create-parking-violation" href="{{ route('parking-violations.create') }}" class="btn btn-primary">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                 </svg>
@@ -130,7 +130,7 @@
                 </h3>
                 <p class="text-xs text-purple-700 mt-0.5">Uji trigger tiket pelanggaran otomatis dari kamera YOLOv8 atau node sensor ESP32 tanpa perangkat keras fisik.</p>
             </div>
-            <button type="button" @click="simOpen = !simOpen" class="btn btn-sm bg-purple-600 text-white hover:bg-purple-700">
+            <button id="btn-toggle-simulator" type="button" @click="simOpen = !simOpen" class="btn btn-sm bg-purple-600 text-white hover:bg-purple-700">
                 <span x-text="simOpen ? 'Tutup Panel' : 'Buka Simulator'"></span>
             </button>
         </div>
@@ -138,12 +138,12 @@
         <div x-show="simOpen" x-cloak class="card-body">
             <!-- Mode Selector -->
             <div class="flex space-x-2 mb-5 border-b border-gray-200 pb-3">
-                <button type="button" @click="simMode = 'ml_cctv'"
+                <button id="btn-sim-mode-ml" type="button" @click="simMode = 'ml_cctv'"
                         :class="simMode === 'ml_cctv' ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
                         class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">
                     AI Detection - YOLOv8 (CCTV)
                 </button>
-                <button type="button" @click="simMode = 'iot'"
+                <button id="btn-sim-mode-iot" type="button" @click="simMode = 'iot'"
                         :class="simMode === 'iot' ? 'bg-teal-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200'"
                         class="px-4 py-2 rounded-lg text-sm font-medium transition-colors">
                     IoT Sensor Node (ESP32 Ultrasonic)
@@ -151,14 +151,14 @@
             </div>
 
             <!-- YOLOv8 Simulation Form -->
-            <form x-show="simMode === 'ml_cctv'" action="{{ route('parking-violations.simulate') }}" method="POST">
+            <form id="form-simulate-ml" x-show="simMode === 'ml_cctv'" action="{{ route('parking-violations.simulate') }}" method="POST">
                 @csrf
                 <input type="hidden" name="mode" value="ml_cctv">
 
                 <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
                     @foreach($simulationPresets as $key => $preset)
                     <label class="relative border rounded-xl p-3 cursor-pointer hover:border-purple-400 transition-all bg-white">
-                        <input type="radio" name="preset" value="{{ $key }}" class="sr-only peer" {{ $loop->first ? 'checked' : '' }}>
+                        <input id="sim_preset_{{ $key }}" type="radio" name="preset" value="{{ $key }}" class="sr-only peer" {{ $loop->first ? 'checked' : '' }}>
                         <div class="peer-checked:ring-2 peer-checked:ring-purple-600 rounded-lg p-1">
                             <div class="relative aspect-video bg-gray-900 rounded-lg overflow-hidden mb-2">
                                 <img src="{{ asset($preset['evidence_image']) }}" alt="{{ $preset['title'] }}" class="w-full h-full object-cover">
@@ -179,8 +179,8 @@
 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
                     <div>
-                        <label class="form-label">Kamera CCTV Sumber (Opsional)</label>
-                        <select name="cctv_id" class="form-select">
+                        <label for="sim_ml_cctv_id" class="form-label">Kamera CCTV Sumber (Opsional)</label>
+                        <select id="sim_ml_cctv_id" name="cctv_id" class="form-select">
                             <option value="">-- Gunakan CCTV Terkait Otomatis --</option>
                             @foreach($cctvs as $cctv)
                                 <option value="{{ $cctv->id }}">{{ $cctv->name }} ({{ $cctv->location }})</option>
@@ -188,43 +188,43 @@
                         </select>
                     </div>
                     <div>
-                        <label class="form-label">Override Lokasi (Opsional)</label>
-                        <input type="text" name="location" class="form-input" placeholder="Kosongkan untuk menggunakan lokasi skenario">
+                        <label for="sim_ml_location" class="form-label">Override Lokasi (Opsional)</label>
+                        <input id="sim_ml_location" type="text" name="location" class="form-input" placeholder="Kosongkan untuk menggunakan lokasi skenario">
                     </div>
                 </div>
 
-                <button type="submit" class="btn bg-purple-600 text-white hover:bg-purple-700">
+                <button id="btn-submit-sim-ml" type="submit" class="btn bg-purple-600 text-white hover:bg-purple-700">
                     Jalankan Simulasi Deteksi YOLOv8
                 </button>
             </form>
 
             <!-- IoT ESP32 Simulation Form -->
-            <form x-show="simMode === 'iot'" action="{{ route('parking-violations.simulate') }}" method="POST" class="space-y-4">
+            <form id="form-simulate-iot" x-show="simMode === 'iot'" action="{{ route('parking-violations.simulate') }}" method="POST" class="space-y-4">
                 @csrf
                 <input type="hidden" name="mode" value="iot">
 
                 <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
                     <div>
-                        <label class="form-label">Device ID ESP32 <span class="text-red-500">*</span></label>
-                        <input type="text" name="device_id" value="ESP32-NODE-GKU-01" class="form-input" required>
+                        <label for="sim_iot_device_id" class="form-label">Device ID ESP32 <span class="text-red-500">*</span></label>
+                        <input id="sim_iot_device_id" type="text" name="device_id" value="ESP32-NODE-GKU-01" class="form-input" required>
                     </div>
                     <div>
-                        <label class="form-label">Jarak Sensor (cm) <span class="text-red-500">*</span></label>
-                        <input type="number" step="0.1" name="sensor_distance_cm" value="22.5" class="form-input" required>
+                        <label for="sim_iot_distance" class="form-label">Jarak Sensor (cm) <span class="text-red-500">*</span></label>
+                        <input id="sim_iot_distance" type="number" step="0.1" name="sensor_distance_cm" value="22.5" class="form-input" required>
                     </div>
                     <div>
-                        <label class="form-label">Lokasi Node <span class="text-red-500">*</span></label>
-                        <input type="text" name="location" value="Area Depan Gedung Kuliah" class="form-input" required>
+                        <label for="sim_iot_location" class="form-label">Lokasi Node <span class="text-red-500">*</span></label>
+                        <input id="sim_iot_location" type="text" name="location" value="Area Depan Gedung Kuliah" class="form-input" required>
                     </div>
                     <div>
-                        <label class="form-label">Confidence (%) <span class="text-red-500">*</span></label>
-                        <input type="number" step="0.1" min="50" max="100" name="confidence" value="92.5" class="form-input" required>
+                        <label for="sim_iot_confidence" class="form-label">Confidence (%) <span class="text-red-500">*</span></label>
+                        <input id="sim_iot_confidence" type="number" step="0.1" min="50" max="100" name="confidence" value="92.5" class="form-input" required>
                     </div>
                 </div>
 
                 <div>
-                    <label class="form-label">CCTV Terdekat (Opsional)</label>
-                    <select name="cctv_id" class="form-select max-w-md">
+                    <label for="sim_iot_cctv_id" class="form-label">CCTV Terdekat (Opsional)</label>
+                    <select id="sim_iot_cctv_id" name="cctv_id" class="form-select max-w-md">
                         <option value="">-- Tidak ada --</option>
                         @foreach($cctvs as $cctv)
                             <option value="{{ $cctv->id }}">{{ $cctv->name }} ({{ $cctv->location }})</option>
@@ -232,7 +232,7 @@
                     </select>
                 </div>
 
-                <button type="submit" class="btn bg-teal-600 text-white hover:bg-teal-700">
+                <button id="btn-submit-sim-iot" type="submit" class="btn bg-teal-600 text-white hover:bg-teal-700">
                     Kirim Simulasi Payload Sensor IoT
                 </button>
             </form>
@@ -246,37 +246,37 @@
             <!-- Role Tabs -->
             <div class="flex flex-wrap gap-2">
                 @if(Auth::user()->role === 'admin')
-                    <a href="{{ route('parking-violations.index', ['tab' => 'pending']) }}"
+                    <a id="tab-pending" href="{{ route('parking-violations.index', ['tab' => 'pending']) }}"
                        class="px-3.5 py-1.5 rounded-lg text-sm font-medium {{ $tab === 'pending' ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
                         Antrean Verifikasi ({{ $stats['pending'] }})
                     </a>
-                    <a href="{{ route('parking-violations.index', ['tab' => 'auto']) }}"
+                    <a id="tab-auto" href="{{ route('parking-violations.index', ['tab' => 'auto']) }}"
                        class="px-3.5 py-1.5 rounded-lg text-sm font-medium {{ $tab === 'auto' ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
                         Deteksi IoT & ML ({{ $stats['auto_detected'] }})
                     </a>
-                    <a href="{{ route('parking-violations.index', ['tab' => 'all']) }}"
+                    <a id="tab-all" href="{{ route('parking-violations.index', ['tab' => 'all']) }}"
                        class="px-3.5 py-1.5 rounded-lg text-sm font-medium {{ $tab === 'all' ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
                         Semua Laporan ({{ $stats['total'] }})
                     </a>
                 @elseif(Auth::user()->role === 'satpam')
-                    <a href="{{ route('parking-violations.index', ['tab' => 'ready']) }}"
+                    <a id="tab-ready" href="{{ route('parking-violations.index', ['tab' => 'ready']) }}"
                        class="px-3.5 py-1.5 rounded-lg text-sm font-medium {{ $tab === 'ready' ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
                         Tugas Siap Ditangani ({{ $stats['validated'] }})
                     </a>
-                    <a href="{{ route('parking-violations.index', ['tab' => 'mine']) }}"
+                    <a id="tab-mine" href="{{ route('parking-violations.index', ['tab' => 'mine']) }}"
                        class="px-3.5 py-1.5 rounded-lg text-sm font-medium {{ $tab === 'mine' ? 'bg-purple-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
                         Sedang Saya Tangani
                     </a>
-                    <a href="{{ route('parking-violations.index', ['tab' => 'completed']) }}"
+                    <a id="tab-completed" href="{{ route('parking-violations.index', ['tab' => 'completed']) }}"
                        class="px-3.5 py-1.5 rounded-lg text-sm font-medium {{ $tab === 'completed' ? 'bg-green-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
                         Riwayat Selesai ({{ $stats['completed'] }})
                     </a>
                 @else
-                    <a href="{{ route('parking-violations.index', ['tab' => 'active']) }}"
+                    <a id="tab-active" href="{{ route('parking-violations.index', ['tab' => 'active']) }}"
                        class="px-3.5 py-1.5 rounded-lg text-sm font-medium {{ $tab === 'active' ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
                         Pelanggaran Aktif Kampus
                     </a>
-                    <a href="{{ route('parking-violations.index', ['tab' => 'mine']) }}"
+                    <a id="tab-mine" href="{{ route('parking-violations.index', ['tab' => 'mine']) }}"
                        class="px-3.5 py-1.5 rounded-lg text-sm font-medium {{ $tab === 'mine' ? 'bg-red-600 text-white' : 'bg-gray-100 text-gray-700 hover:bg-gray-200' }}">
                         Laporan Saya
                     </a>
@@ -286,13 +286,13 @@
             <!-- Filter Form -->
             <form method="GET" action="{{ route('parking-violations.index') }}" class="flex flex-wrap items-center gap-2">
                 <input type="hidden" name="tab" value="{{ $tab }}">
-                <select name="source" onchange="this.form.submit()" class="form-select text-xs py-1.5 w-auto">
+                <select id="filter_source" name="source" onchange="this.form.submit()" class="form-select text-xs py-1.5 w-auto">
                     <option value="">Semua Sumber</option>
                     <option value="manual" {{ $sourceFilter === 'manual' ? 'selected' : '' }}>Laporan Civitas</option>
                     <option value="ml_cctv" {{ $sourceFilter === 'ml_cctv' ? 'selected' : '' }}>AI Detection - YOLOv8</option>
                     <option value="iot" {{ $sourceFilter === 'iot' ? 'selected' : '' }}>IoT Sensor Node</option>
                 </select>
-                <select name="status" onchange="this.form.submit()" class="form-select text-xs py-1.5 w-auto">
+                <select id="filter_status" name="status" onchange="this.form.submit()" class="form-select text-xs py-1.5 w-auto">
                     <option value="">Semua Status</option>
                     @if(Auth::user()->role !== 'satpam')
                         <option value="pending" {{ $statusFilter === 'pending' ? 'selected' : '' }}>Pending</option>
@@ -378,14 +378,14 @@
                             </td>
                             <td>
                                 <div class="flex items-center space-x-2">
-                                    <a href="{{ route('parking-violations.show', $violation) }}" class="btn btn-sm btn-outline-primary">
+                                    <a id="btn-detail-{{ $violation->ticket_code }}" href="{{ route('parking-violations.show', $violation) }}" class="btn btn-sm btn-outline-primary">
                                         Detail
                                     </a>
                                     @if(Auth::user()->role === 'satpam' && $violation->status === 'validated')
                                         <form action="{{ route('parking-violations.take', $violation) }}" method="POST" class="inline">
                                             @csrf
                                             @method('PATCH')
-                                            <button type="submit" class="btn btn-sm btn-primary">Proses</button>
+                                            <button id="btn-take-{{ $violation->ticket_code }}" type="submit" class="btn btn-sm btn-primary">Proses</button>
                                         </form>
                                     @endif
                                 </div>

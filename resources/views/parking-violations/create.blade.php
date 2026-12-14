@@ -20,12 +20,12 @@
                 <h3 class="text-lg font-semibold text-gray-900">Form Laporan Pelanggaran Parkir</h3>
             </div>
             <div class="card-body">
-                <form action="{{ route('parking-violations.store') }}" method="POST" enctype="multipart/form-data">
+                <form id="form-create-parking-violation" action="{{ route('parking-violations.store') }}" method="POST" enctype="multipart/form-data">
                     @csrf
 
                     <div class="form-group">
-                        <label class="form-label">Lokasi Kejadian <span class="text-red-500">*</span></label>
-                        <input type="text" name="location" class="form-input @error('location') border-red-500 @enderror"
+                        <label for="location" class="form-label">Lokasi Kejadian <span class="text-red-500">*</span></label>
+                        <input id="location" type="text" name="location" class="form-input @error('location') border-red-500 @enderror"
                                value="{{ old('location') }}" placeholder="Contoh: Area Depan Gedung Kuliah / Parkiran FIT" required>
                         @error('location')
                             <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
@@ -34,8 +34,8 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="form-group">
-                            <label class="form-label">Jenis Pelanggaran <span class="text-red-500">*</span></label>
-                            <select name="violation_type" class="form-select @error('violation_type') border-red-500 @enderror" required>
+                            <label for="violation_type" class="form-label">Jenis Pelanggaran <span class="text-red-500">*</span></label>
+                            <select id="violation_type" name="violation_type" class="form-select @error('violation_type') border-red-500 @enderror" required>
                                 <option value="parkir_melintang" {{ old('violation_type') === 'parkir_melintang' ? 'selected' : '' }}>Parkir Melintang</option>
                                 <option value="zona_larangan" {{ old('violation_type') === 'zona_larangan' ? 'selected' : '' }}>Parkir di Zona Larangan</option>
                                 <option value="menghalangi_jalur" {{ old('violation_type') === 'menghalangi_jalur' ? 'selected' : '' }}>Menghalangi Jalur Kendaraan</option>
@@ -48,8 +48,8 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">Jenis Kendaraan <span class="text-red-500">*</span></label>
-                            <select name="vehicle_type" class="form-select @error('vehicle_type') border-red-500 @enderror" required>
+                            <label for="vehicle_type" class="form-label">Jenis Kendaraan <span class="text-red-500">*</span></label>
+                            <select id="vehicle_type" name="vehicle_type" class="form-select @error('vehicle_type') border-red-500 @enderror" required>
                                 <option value="motor" {{ old('vehicle_type', 'motor') === 'motor' ? 'selected' : '' }}>Sepeda Motor</option>
                                 <option value="mobil" {{ old('vehicle_type') === 'mobil' ? 'selected' : '' }}>Mobil</option>
                                 <option value="lainnya" {{ old('vehicle_type') === 'lainnya' ? 'selected' : '' }}>Lainnya</option>
@@ -62,8 +62,8 @@
 
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="form-group">
-                            <label class="form-label">Plat Nomor Kendaraan (Opsional)</label>
-                            <input type="text" name="license_plate" class="form-input @error('license_plate') border-red-500 @enderror"
+                            <label for="license_plate" class="form-label">Plat Nomor Kendaraan (Opsional)</label>
+                            <input id="license_plate" type="text" name="license_plate" class="form-input @error('license_plate') border-red-500 @enderror"
                                    value="{{ old('license_plate') }}" placeholder="Contoh: D 1234 XYZ">
                             @error('license_plate')
                                 <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
@@ -71,8 +71,8 @@
                         </div>
 
                         <div class="form-group">
-                            <label class="form-label">CCTV Sekitar (Opsional)</label>
-                            <select name="cctv_id" class="form-select">
+                            <label for="cctv_id" class="form-label">CCTV Sekitar (Opsional)</label>
+                            <select id="cctv_id" name="cctv_id" class="form-select">
                                 <option value="">-- Pilih titik CCTV terdekat --</option>
                                 @foreach($cctvs as $cctv)
                                     <option value="{{ $cctv->id }}" {{ old('cctv_id') == $cctv->id ? 'selected' : '' }}>
@@ -84,8 +84,8 @@
                     </div>
 
                     <div class="form-group">
-                        <label class="form-label">Deskripsi Singkat <span class="text-red-500">*</span></label>
-                        <textarea name="description" rows="3" class="form-textarea @error('description') border-red-500 @enderror"
+                        <label for="description" class="form-label">Deskripsi Singkat <span class="text-red-500">*</span></label>
+                        <textarea id="description" name="description" rows="3" class="form-textarea @error('description') border-red-500 @enderror"
                                   placeholder="Jelaskan posisi kendaraan dan dampak hambatan..." required>{{ old('description') }}</textarea>
                         @error('description')
                             <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
@@ -119,9 +119,9 @@
 
                     <!-- Anonymous Toggle (Default Active) -->
                     <div class="p-3.5 rounded-lg bg-gray-50 border border-gray-200 mb-6">
-                        <label class="flex items-center space-x-3 cursor-pointer">
+                        <label for="is_anonymous" class="flex items-center space-x-3 cursor-pointer">
                             <input type="hidden" name="is_anonymous" value="0">
-                            <input type="checkbox" name="is_anonymous" value="1" checked
+                            <input id="is_anonymous" type="checkbox" name="is_anonymous" value="1" checked
                                    class="rounded border-gray-300 text-red-600 focus:ring-red-500">
                             <div>
                                 <span class="text-sm font-medium text-gray-900">Laporkan Secara Anonim (Direkomendasikan)</span>
@@ -131,8 +131,8 @@
                     </div>
 
                     <div class="flex items-center justify-between pt-4 border-t border-gray-200">
-                        <a href="{{ route('parking-violations.index') }}" class="btn btn-outline">Batal</a>
-                        <button type="submit" class="btn btn-primary">
+                        <a id="btn-cancel-parking-violation" href="{{ route('parking-violations.index') }}" class="btn btn-outline">Batal</a>
+                        <button id="btn-submit-parking-violation" type="submit" class="btn btn-primary">
                             Kirim Laporan Pelanggaran
                         </button>
                     </div>

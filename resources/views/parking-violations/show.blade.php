@@ -2,7 +2,7 @@
     <x-slot name="header">Detail Pelanggaran Parkir ({{ $violation->ticket_code }})</x-slot>
 
     <div class="mb-4">
-        <a href="{{ route('parking-violations.index') }}" class="inline-flex items-center text-sm font-medium text-gray-600 hover:text-red-600">
+        <a id="btn-back-parking-violations" href="{{ route('parking-violations.index') }}" class="inline-flex items-center text-sm font-medium text-gray-600 hover:text-red-600">
             <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
             </svg>
@@ -33,7 +33,7 @@
                 <form action="{{ route('parking-violations.destroy', $violation) }}" method="POST" onsubmit="return confirm('Yakin ingin menghapus tiket pelanggaran ini?')">
                     @csrf
                     @method('DELETE')
-                    <button type="submit" class="btn btn-sm btn-outline text-red-600 border-red-300 hover:bg-red-50">
+                    <button id="btn-delete-violation" type="submit" class="btn btn-sm btn-outline text-red-600 border-red-300 hover:bg-red-50">
                         Hapus Tiket
                     </button>
                 </form>
@@ -239,21 +239,21 @@
                     <h3 class="text-base font-semibold text-red-900">Verifikasi Admin</h3>
                 </div>
                 <div class="card-body space-y-4">
-                    <form action="{{ route('parking-violations.validate', $violation) }}" method="POST" class="space-y-3">
+                    <form id="form-validate-violation" action="{{ route('parking-violations.validate', $violation) }}" method="POST" class="space-y-3">
                         @csrf
                         @method('PATCH')
                         <div>
-                            <label class="form-label">Catatan / Instruksi ke Satpam (atau Alasan Penolakan)</label>
-                            <textarea name="admin_note" rows="3" class="form-textarea" placeholder="Tulis instruksi lokasi atau alasan penolakan...">{{ old('admin_note') }}</textarea>
+                            <label for="admin_note" class="form-label">Catatan / Instruksi ke Satpam (atau Alasan Penolakan)</label>
+                            <textarea id="admin_note" name="admin_note" rows="3" class="form-textarea" placeholder="Tulis instruksi lokasi atau alasan penolakan...">{{ old('admin_note') }}</textarea>
                             @error('admin_note')
                                 <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                             @enderror
                         </div>
                         <div class="flex space-x-2">
-                            <button type="submit" name="decision" value="validated" class="btn btn-success flex-1">
+                            <button id="btn-validate-violation" type="submit" name="decision" value="validated" class="btn btn-success flex-1">
                                 Validasi & Teruskan
                             </button>
-                            <button type="submit" name="decision" value="rejected" class="btn btn-danger flex-1">
+                            <button id="btn-reject-violation" type="submit" name="decision" value="rejected" class="btn btn-danger flex-1">
                                 Tolak
                             </button>
                         </div>
@@ -271,10 +271,10 @@
                     <p class="text-xs text-gray-600 mb-4">
                         Tiket ini terbuka untuk regu Satpam yang paling dekat dengan lokasi. Klik tombol di bawah untuk mengambil dan menangani laporan.
                     </p>
-                    <form action="{{ route('parking-violations.take', $violation) }}" method="POST">
+                    <form id="form-take-violation" action="{{ route('parking-violations.take', $violation) }}" method="POST">
                         @csrf
                         @method('PATCH')
-                        <button type="submit" class="btn btn-primary w-full">
+                        <button id="btn-take-violation" type="submit" class="btn btn-primary w-full">
                             Proses / Tangani Sekarang
                         </button>
                     </form>
@@ -289,11 +289,11 @@
                 </div>
                 <div class="card-body">
                     @if($violation->handled_by === Auth::id())
-                        <form action="{{ route('parking-violations.complete', $violation) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
+                        <form id="form-complete-violation" action="{{ route('parking-violations.complete', $violation) }}" method="POST" enctype="multipart/form-data" class="space-y-4">
                             @csrf
                             <div>
-                                <label class="form-label">Tindakan Lapangan <span class="text-red-500">*</span></label>
-                                <select name="action_taken" class="form-select" required>
+                                <label for="action_taken" class="form-label">Tindakan Lapangan <span class="text-red-500">*</span></label>
+                                <select id="action_taken" name="action_taken" class="form-select" required>
                                     <option value="tegur">Teguran & Edukasi Pemilik</option>
                                     <option value="pindah">Pemindahan Kendaraan</option>
                                     <option value="gembok">Penggembokan (Kunci Ganda)</option>
@@ -302,17 +302,17 @@
                                 </select>
                             </div>
                             <div>
-                                <label class="form-label">Foto Bukti Selesai <span class="text-red-500">*</span></label>
-                                <input type="file" name="completion_image" accept="image/*" class="form-input text-sm" required>
+                                <label for="completion_image" class="form-label">Foto Bukti Selesai <span class="text-red-500">*</span></label>
+                                <input id="completion_image" type="file" name="completion_image" accept="image/*" class="form-input text-sm" required>
                                 @error('completion_image')
                                     <p class="text-red-500 text-xs mt-1">{{ $message }}</p>
                                 @enderror
                             </div>
                             <div>
-                                <label class="form-label">Catatan Lapangan (Opsional)</label>
-                                <textarea name="completion_note" rows="2" class="form-textarea" placeholder="Contoh: Kendaraan dipindahkan ke area parkir resmi..."></textarea>
+                                <label for="completion_note" class="form-label">Catatan Lapangan (Opsional)</label>
+                                <textarea id="completion_note" name="completion_note" rows="2" class="form-textarea" placeholder="Contoh: Kendaraan dipindahkan ke area parkir resmi..."></textarea>
                             </div>
-                            <button type="submit" class="btn btn-success w-full">
+                            <button id="btn-complete-violation" type="submit" class="btn btn-success w-full">
                                 Selesaikan Penindakan
                             </button>
                         </form>
