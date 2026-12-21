@@ -6,6 +6,7 @@ use App\Http\Controllers\ReportController;
 use App\Http\Controllers\LostFoundController;
 use App\Http\Controllers\TrafficController;
 use App\Http\Controllers\AdminUserController;
+use App\Http\Controllers\AppDownloadController;
 use App\Http\Controllers\CctvController;
 use App\Http\Controllers\GateController;
 use Illuminate\Support\Facades\Route;
@@ -14,6 +15,9 @@ use Illuminate\Support\Facades\Route;
 Route::get('/', function () {
     return view('welcome');
 });
+
+Route::get('/download-app', [AppDownloadController::class, 'download'])
+    ->name('app.download');
 
 Route::get('/dashboard', [DashboardController::class, 'index'])
     ->middleware(['auth']) // Hapus 'verified'

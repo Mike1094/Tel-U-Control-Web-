@@ -70,7 +70,9 @@
         }
 
         .btn {
-            display: inline-block;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
             padding: 0.5rem 1.25rem;
             border-radius: 8px;
             font-weight: 600;
@@ -104,6 +106,28 @@
 
         .btn-white:hover {
             background: #f3f4f6;
+        }
+
+        .btn-download-hero {
+            background: #111827;
+            color: #ffffff;
+            border: 2px solid rgba(255, 255, 255, 0.25);
+        }
+
+        .btn-download-hero:hover {
+            background: #1f2937;
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+
+        .flash-error {
+            background: rgba(17, 24, 39, 0.85);
+            color: #fecaca;
+            border: 1px solid rgba(254, 202, 202, 0.35);
+            border-radius: 10px;
+            padding: 0.75rem 1rem;
+            margin-bottom: 1.25rem;
+            font-size: 0.925rem;
+            font-weight: 500;
         }
 
         /* Hero Section */
@@ -145,6 +169,7 @@
             display: flex;
             gap: 1rem;
             flex-wrap: wrap;
+            align-items: center;
         }
 
         .hero-image-card {
@@ -377,6 +402,11 @@
     <section class="hero">
         <div class="hero-container">
             <div class="hero-content">
+                @if (session('error'))
+                    <div class="flash-error">
+                        {{ session('error') }}
+                    </div>
+                @endif
                 <h1>
                     Sistem Pelaporan<br>
                     <span>Telkom University</span>
@@ -394,6 +424,15 @@
                     @else
                         <a href="{{ url('/dashboard') }}" class="btn btn-white">Buka Dashboard</a>
                     @endguest
+                    <a href="{{ route('app.download') }}"
+                       class="btn btn-download-hero"
+                       title="Download Aplikasi Android Tel-U Control (APK)">
+                        <svg width="18" height="18" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+                        </svg>
+                        <span>Download App</span>
+                    </a>
                 </div>
             </div>
 

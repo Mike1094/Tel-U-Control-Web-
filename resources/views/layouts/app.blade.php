@@ -20,6 +20,41 @@
 
     <style>
         body { font-family: 'Inter', sans-serif; }
+
+        .btn-download-apk {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.45rem;
+            background-color: #dc2626;
+            color: #ffffff;
+            padding: 0.5rem 0.95rem;
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            text-decoration: none;
+            white-space: nowrap;
+            box-shadow: 0 1px 2px rgba(220, 38, 38, 0.25);
+            transition: background-color 0.2s, transform 0.15s;
+        }
+
+        .btn-download-apk:hover {
+            background-color: #b91c1c;
+            color: #ffffff;
+        }
+
+        .btn-download-apk:active {
+            transform: translateY(1px);
+        }
+
+        @media (max-width: 640px) {
+            .btn-download-apk {
+                padding: 0.5rem 0.65rem;
+            }
+
+            .btn-download-apk-label {
+                display: none;
+            }
+        }
     </style>
 </head>
 <body class="bg-gray-100" x-data="{ sidebarOpen: false }">
@@ -182,6 +217,17 @@
 
                 <!-- Right Section -->
                 <div class="flex items-center space-x-4">
+                    <!-- Download Mobile App (APK) -->
+                    <a href="{{ route('app.download') }}"
+                       class="btn-download-apk"
+                       title="Download Aplikasi Android Tel-U Control (APK)">
+                        <svg style="width: 18px; height: 18px; flex-shrink: 0;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                  d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M7 10l5 5m0 0l5-5m-5 5V4"/>
+                        </svg>
+                        <span class="btn-download-apk-label">Download App</span>
+                    </a>
+
                     <!-- Notifications (placeholder) -->
                     <button class="relative p-2 rounded-lg hover:bg-gray-100 text-gray-600">
                         <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
