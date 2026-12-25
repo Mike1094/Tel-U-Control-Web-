@@ -39,6 +39,14 @@ Route::patch('lost-found/{lostFoundItem}/update-status', [LostFoundController::c
     ->name('lost-found.update-status')
     ->middleware(['auth', 'verified']);
 
+Route::post('lost-found/{lostFoundItem}/claims', [LostFoundController::class, 'storeClaim'])
+    ->name('lost-found.claims.store')
+    ->middleware(['auth', 'verified']);
+
+Route::patch('lost-found-claims/{claim}/verify', [LostFoundController::class, 'verifyClaim'])
+    ->name('lost-found.claims.verify')
+    ->middleware(['auth', 'verified']);
+
 // --- BAGIAN TRAFFIC & GATES ---
 Route::middleware('auth')->group(function () {
     Route::get('/traffic', [TrafficController::class, 'index'])->name('traffic.index');

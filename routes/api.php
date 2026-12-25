@@ -100,6 +100,9 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
         Route::patch('/{lostFoundItem}/status', [LostFoundController::class, 'updateStatus'])
             ->middleware('role:admin');
         Route::post('/{lostFoundItem}/confirm-return', [LostFoundController::class, 'confirmReturn']);
+        Route::get('/{lostFoundItem}/claims', [LostFoundController::class, 'claims']);
+        Route::post('/{lostFoundItem}/claims', [LostFoundController::class, 'storeClaim']);
+        Route::patch('/claims/{claim}/verify', [LostFoundController::class, 'verifyClaim']);
         Route::delete('/{lostFoundItem}', [LostFoundController::class, 'destroy']);
     });
 

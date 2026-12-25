@@ -30,4 +30,9 @@ class LostFoundItem extends Model
     {
         return $this->belongsTo(LostFoundItem::class, 'linked_lost_id');
     }
+
+    public function claims()
+    {
+        return $this->hasMany(LostFoundClaim::class, 'lost_found_item_id')->latest();
+    }
 }

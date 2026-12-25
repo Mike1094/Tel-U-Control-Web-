@@ -134,6 +134,11 @@ class User extends Authenticatable
         return $this->hasMany(LostFoundItem::class);
     }
 
+    public function lostFoundClaims()
+    {
+        return $this->hasMany(LostFoundClaim::class);
+    }
+
     public function trafficUpdates()
     {
         return $this->hasMany(TrafficUpdate::class);

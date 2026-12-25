@@ -41,6 +41,36 @@
         </div>
     </div>
 
+    <!-- Filter & Search -->
+    <div class="card mb-6">
+        <div class="card-body py-4">
+            <form method="GET" action="{{ route('lost-found.index') }}" class="flex flex-col md:flex-row gap-3 items-stretch md:items-center">
+                <div class="flex-1">
+                    <input type="text" name="search" value="{{ request('search') }}"
+                           placeholder="Cari nama barang, lokasi, atau deskripsi..."
+                           class="form-input w-full">
+                </div>
+                <select name="jenis" class="form-select md:w-44">
+                    <option value="">Semua Jenis</option>
+                    <option value="hilang" {{ request('jenis') == 'hilang' ? 'selected' : '' }}>Barang Hilang</option>
+                    <option value="ditemukan" {{ request('jenis') == 'ditemukan' ? 'selected' : '' }}>Barang Temuan</option>
+                </select>
+                <select name="status" class="form-select md:w-40">
+                    <option value="">Status Aktif</option>
+                    <option value="open" {{ request('status') == 'open' ? 'selected' : '' }}>Open</option>
+                    <option value="claimed" {{ request('status') == 'claimed' ? 'selected' : '' }}>Claimed</option>
+                    <option value="resolved" {{ request('status') == 'resolved' ? 'selected' : '' }}>Resolved</option>
+                </select>
+                <div class="flex gap-2">
+                    <button type="submit" class="btn btn-primary">Filter</button>
+                    @if(request()->hasAny(['search', 'jenis', 'status']))
+                        <a href="{{ route('lost-found.index') }}" class="btn btn-outline">Reset</a>
+                    @endif
+                </div>
+            </form>
+        </div>
+    </div>
+
     <!-- Items Grid -->
     <div class="card">
         <div class="card-header">
@@ -91,7 +121,9 @@
 
                         <!-- Content -->
                         <div class="p-4">
-                            <h4 class="font-semibold text-gray-900 text-lg">{{ $item->nama_barang }}</h4>
+                            <a href="{{ route('lost-found.show', $item) }}" class="font-semibold text-gray-900 hover:text-red-600 text-lg block transition-colors">
+                                {{ $item->nama_barang }}
+                            </a>
                             <p class="text-sm text-gray-500 flex items-center mt-1">
                                 <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z"/>
@@ -100,6 +132,15 @@
                                 {{ $item->lokasi_ditemukan ?? '-' }}
                             </p>
                             <p class="text-sm text-gray-600 mt-2 line-clamp-2">{{ $item->deskripsi }}</p>
+
+                            <div class="mt-3 flex items-center justify-between">
+                                <a href="{{ route('lost-found.show', $item) }}" class="btn btn-sm btn-outline-primary">
+                                    Detail &amp; Klaim
+                                </a>
+                                @if(($item->claims_count ?? 0) > 0 && (in_array(Auth::user()->role, ['admin', 'satpam']) || Auth::id() === $item->user_id))
+                                    <span class="badge badge-warning text-xs">{{ $item->claims_count }} Klaim</span>
+                                @endif
+                            </div>
                             
                             <div class="flex items-center justify-between mt-4 pt-3 border-t border-gray-100">
                                 <div class="flex items-center space-x-2">

@@ -3,11 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Models\LostFoundClaim;
 use App\Models\LostFoundItem;
 use App\Models\User;
+use App\Notifications\ClaimSubmitted;
 use App\Notifications\ItemFound;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 
@@ -124,9 +127,23 @@ class LostFoundController extends Controller
      */
     public function show(LostFoundItem $lostFoundItem)
     {
+        $canViewClaims = Auth::user()->isAdmin()
+            || Auth::user()->isSatpam()
+            || Auth::id() === $lostFoundItem->user_id;
+
+        $relations = ['user', 'linkedLostItem'];
+        if ($canViewClaims) {
+            $relations[] = 'claims.user';
+            $relations[] = 'claims.verifier';
+            $lostFoundItem->load($relations);
+        } else {
+            $lostFoundItem->load($relations);
+            $lostFoundItem->setRelation('claims', collect());
+        }
+
         return response()->json([
             'success' => true,
-            'data' => $lostFoundItem->load(['user', 'linkedLostItem']),
+            'data' => $lostFoundItem,
         ]);
     }
 
@@ -236,6 +253,153 @@ class LostFoundController extends Controller
         return response()->json([
             'success' => true,
             'message' => 'Data barang berhasil dihapus!',
+        ]);
+    }
+
+    /**
+     * List claims for a lost/found item (Reporter, Admin, and Satpam only)
+     */
+    public function claims(LostFoundItem $lostFoundItem)
+    {
+        if (!Auth::user()->isAdmin() && !Auth::user()->isSatpam() && Auth::id() !== $lostFoundItem->user_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized. Hanya pelapor, admin, dan satpam yang dapat melihat pengajuan klaim.',
+            ], 403);
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => $lostFoundItem->claims()->with(['user', 'verifier'])->get(),
+        ]);
+    }
+
+    /**
+     * Submit a claim for a lost/found item
+     */
+    public function storeClaim(Request $request, LostFoundItem $lostFoundItem)
+    {
+        if ($lostFoundItem->status === 'resolved') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Barang ini sudah berstatus selesai (resolved).',
+            ], 422);
+        }
+
+        if (Auth::id() === $lostFoundItem->user_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak dapat mengklaim laporan Anda sendiri.',
+            ], 422);
+        }
+
+        $hasPending = LostFoundClaim::where('lost_found_item_id', $lostFoundItem->id)
+            ->where('user_id', Auth::id())
+            ->where('status', 'pending')
+            ->exists();
+
+        if ($hasPending) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda sudah memiliki pengajuan klaim yang masih menunggu verifikasi.',
+            ], 422);
+        }
+
+        $request->validate([
+            'keterangan_klaim' => 'required|string|min:5',
+            'kontak_pengklaim' => 'required|string|max:50',
+            'foto_bukti' => 'nullable|image|max:2048',
+        ]);
+
+        $proofPath = null;
+        if ($request->hasFile('foto_bukti')) {
+            $proofPath = $request->file('foto_bukti')->store('lost-found-claims', 'public');
+        }
+
+        $claim = LostFoundClaim::create([
+            'lost_found_item_id' => $lostFoundItem->id,
+            'user_id' => Auth::id(),
+            'keterangan_klaim' => $request->keterangan_klaim,
+            'kontak_pengklaim' => $request->kontak_pengklaim,
+            'foto_bukti' => $proofPath,
+            'status' => 'pending',
+        ]);
+
+        if ($lostFoundItem->user) {
+            $lostFoundItem->user->notify(new ClaimSubmitted(
+                Auth::user()->name,
+                $lostFoundItem->nama_barang,
+                $lostFoundItem->id
+            ));
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Pengajuan klaim berhasil dikirim!',
+            'data' => $claim->load('user'),
+        ], 201);
+    }
+
+    /**
+     * Verify (approve/reject) a claim
+     */
+    public function verifyClaim(Request $request, LostFoundClaim $claim)
+    {
+        $lostFoundItem = $claim->lostFoundItem;
+
+        if (!Auth::user()->isAdmin() && !Auth::user()->isSatpam() && Auth::id() !== $lostFoundItem->user_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized.',
+            ], 403);
+        }
+
+        if ($claim->status !== 'pending') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Pengajuan klaim ini sudah diverifikasi.',
+            ], 422);
+        }
+
+        $request->validate([
+            'action' => 'required|in:approve,reject',
+            'catatan_verifikasi' => 'nullable|string|max:500',
+        ]);
+
+        DB::transaction(function () use ($request, $claim, $lostFoundItem) {
+            if ($request->action === 'approve') {
+                $claim->update([
+                    'status' => 'approved',
+                    'verified_by' => Auth::id(),
+                    'catatan_verifikasi' => $request->catatan_verifikasi,
+                    'verified_at' => now(),
+                ]);
+
+                LostFoundClaim::where('lost_found_item_id', $lostFoundItem->id)
+                    ->where('id', '!=', $claim->id)
+                    ->where('status', 'pending')
+                    ->update([
+                        'status' => 'rejected',
+                        'verified_by' => Auth::id(),
+                        'catatan_verifikasi' => 'Klaim lain untuk barang ini telah disetujui.',
+                        'verified_at' => now(),
+                    ]);
+
+                $lostFoundItem->update(['status' => 'claimed']);
+            } else {
+                $claim->update([
+                    'status' => 'rejected',
+                    'verified_by' => Auth::id(),
+                    'catatan_verifikasi' => $request->catatan_verifikasi,
+                    'verified_at' => now(),
+                ]);
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => $request->action === 'approve' ? 'Klaim disetujui!' : 'Klaim ditolak!',
+            'data' => $claim->fresh()->load(['user', 'verifier', 'lostFoundItem']),
         ]);
     }
 
