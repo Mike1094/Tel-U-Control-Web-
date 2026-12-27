@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Models\LostFoundClaim;
 use App\Models\LostFoundItem;
 use App\Notifications\ClaimSubmitted;
+use App\Services\LostFoundMatchingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,9 @@ use App\Notifications\ItemFound;
 
 class LostFoundController extends Controller
 {
+    public function __construct(protected LostFoundMatchingService $matchingService)
+    {
+    }
     public function index(Request $request)
     {
         $query = LostFoundItem::with('user');
@@ -44,7 +48,7 @@ class LostFoundController extends Controller
         return view('lost-found.index', compact('items'));
     }
 
-    public function show(LostFoundItem $lostFoundItem)
+    public function show(Request $request, LostFoundItem $lostFoundItem)
     {
         $canViewClaims = in_array(Auth::user()->role, ['admin', 'satpam'])
             || Auth::id() === $lostFoundItem->user_id;
@@ -75,7 +79,18 @@ class LostFoundController extends Controller
             ->latest()
             ->get();
 
-        return view('lost-found.show', compact('lostFoundItem', 'linkedFoundItems', 'canViewClaims', 'myClaim'));
+        $matchResult = $this->matchingService->getMatchesForItem(
+            $lostFoundItem,
+            $request->boolean('recalculate')
+        );
+
+        return view('lost-found.show', compact(
+            'lostFoundItem',
+            'linkedFoundItems',
+            'canViewClaims',
+            'myClaim',
+            'matchResult'
+        ));
     }
 
     public function create(Request $request)
@@ -122,12 +137,10 @@ class LostFoundController extends Controller
             $lostItem = LostFoundItem::find($request->linked_lost_id);
             if ($lostItem) {
                 $lostItem->update(['status' => 'claimed']);
-                // Optionally send notification
-                // if ($lostItem->user) {
-                //     $lostItem->user->notify(new ItemFound(Auth::user()->name, $request->nama_barang));
-                // }
             }
         }
+
+        $this->matchingService->syncMatchesOnItemChange($item);
 
         return redirect()->route('lost-found.index')->with('success', 'Barang berhasil dilaporkan!');
     }
@@ -140,6 +153,7 @@ class LostFoundController extends Controller
         }
 
         $lostFoundItem->update(['status' => 'resolved']);
+        $this->matchingService->syncMatchesOnItemChange($lostFoundItem);
         return back()->with('success', 'Status barang diperbarui menjadi selesai!');
     }
 
@@ -155,6 +169,7 @@ class LostFoundController extends Controller
         ]);
 
         $lostFoundItem->update(['status' => $request->status]);
+        $this->matchingService->syncMatchesOnItemChange($lostFoundItem);
 
         if ($request->wantsJson()) {
             return response()->json([
@@ -318,6 +333,7 @@ class LostFoundController extends Controller
             }
         }
 
+        $this->matchingService->syncMatchesOnItemChange($lostFoundItem, true);
         $lostFoundItem->delete();
 
         if (request()->wantsJson()) {
@@ -328,5 +344,50 @@ class LostFoundController extends Controller
         }
 
         return back()->with('success', 'Laporan barang berhasil dihapus.');
+    }
+
+    public function recalculateMatches(Request $request, LostFoundItem $lostFoundItem)
+    {
+        $matchResult = $this->matchingService->recalculateForItem($lostFoundItem);
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => 'Perhitungan kecocokan TF-IDF & Cosine Similarity selesai.',
+                'matching' => $matchResult,
+            ]);
+        }
+
+        return redirect()
+            ->route('lost-found.show', $lostFoundItem)
+            ->with('success', 'Rekomendasi kecocokan TF-IDF + Cosine Similarity berhasil dihitung ulang.');
+    }
+
+    public function markCandidate(Request $request, LostFoundItem $lostFoundItem, LostFoundItem $candidateItem)
+    {
+        if (!in_array(Auth::user()->role, ['admin', 'satpam']) && Auth::id() !== $lostFoundItem->user_id) {
+            abort(403, 'Hanya pelapor, admin, atau satpam yang dapat menandai kandidat kecocokan.');
+        }
+
+        $request->validate([
+            'action' => 'required|in:mark,unmark',
+        ]);
+
+        $targetStatus = $request->action === 'mark' ? 'marked' : 'suggested';
+        $result = $this->matchingService->markCandidate($lostFoundItem, $candidateItem, Auth::id(), $targetStatus);
+
+        $msg = $targetStatus === 'marked'
+            ? "Kandidat \"{$candidateItem->nama_barang}\" ditandai sebagai kecocokan potensial."
+            : "Tanda kandidat pada \"{$candidateItem->nama_barang}\" dibatalkan.";
+
+        if ($request->wantsJson()) {
+            return response()->json([
+                'success' => true,
+                'message' => $msg,
+                'data' => $result,
+            ]);
+        }
+
+        return back()->with('success', $msg);
     }
 }

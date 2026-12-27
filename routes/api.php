@@ -95,7 +95,12 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
         Route::post('/', [LostFoundController::class, 'store']);
         Route::get('/statistics', [LostFoundController::class, 'statistics'])
             ->middleware('role:admin');
+        Route::post('/matches/reindex', [LostFoundController::class, 'reindexAll'])
+            ->middleware('role:admin,satpam');
         Route::get('/{lostFoundItem}', [LostFoundController::class, 'show']);
+        Route::get('/{lostFoundItem}/matches', [LostFoundController::class, 'matches']);
+        Route::post('/{lostFoundItem}/matches/recalculate', [LostFoundController::class, 'recalculateMatches']);
+        Route::post('/{lostFoundItem}/matches/{candidateItem}/mark', [LostFoundController::class, 'markCandidate']);
         Route::put('/{lostFoundItem}', [LostFoundController::class, 'update']);
         Route::patch('/{lostFoundItem}/status', [LostFoundController::class, 'updateStatus'])
             ->middleware('role:admin');

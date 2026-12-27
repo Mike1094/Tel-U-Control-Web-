@@ -8,6 +8,7 @@ use App\Models\LostFoundItem;
 use App\Models\User;
 use App\Notifications\ClaimSubmitted;
 use App\Notifications\ItemFound;
+use App\Services\LostFoundMatchingService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -16,6 +17,9 @@ use Illuminate\Support\Facades\Storage;
 
 class LostFoundController extends Controller
 {
+    public function __construct(protected LostFoundMatchingService $matchingService)
+    {
+    }
     /**
      * Display a listing of lost/found items
      */
@@ -111,6 +115,8 @@ class LostFoundController extends Controller
             }
         }
 
+        $this->matchingService->syncMatchesOnItemChange($item);
+
         $message = $request->jenis === 'hilang' 
             ? 'Laporan barang hilang berhasil dibuat!'
             : 'Laporan barang temuan berhasil dibuat!';
@@ -119,6 +125,7 @@ class LostFoundController extends Controller
             'success' => true,
             'message' => $message,
             'data' => $item->load('user'),
+            'matching' => $this->serializeMatchesPayload($this->matchingService->getMatchesForItem($item)),
         ], 201);
     }
 
@@ -144,6 +151,7 @@ class LostFoundController extends Controller
         return response()->json([
             'success' => true,
             'data' => $lostFoundItem,
+            'matching' => $this->serializeMatchesPayload($this->matchingService->getMatchesForItem($lostFoundItem)),
         ]);
     }
 
@@ -182,6 +190,7 @@ class LostFoundController extends Controller
         }
 
         $lostFoundItem->update($request->only(['nama_barang', 'deskripsi', 'lokasi_ditemukan', 'status']));
+        $this->matchingService->syncMatchesOnItemChange($lostFoundItem);
 
         return response()->json([
             'success' => true,
@@ -200,6 +209,7 @@ class LostFoundController extends Controller
         ]);
 
         $lostFoundItem->update(['status' => $request->status]);
+        $this->matchingService->syncMatchesOnItemChange($lostFoundItem);
 
         return response()->json([
             'success' => true,
@@ -222,6 +232,7 @@ class LostFoundController extends Controller
         }
 
         $lostFoundItem->update(['status' => 'resolved']);
+        $this->matchingService->syncMatchesOnItemChange($lostFoundItem);
 
         return response()->json([
             'success' => true,
@@ -248,12 +259,135 @@ class LostFoundController extends Controller
             Storage::disk('public')->delete($lostFoundItem->foto);
         }
 
+        $this->matchingService->syncMatchesOnItemChange($lostFoundItem, true);
         $lostFoundItem->delete();
 
         return response()->json([
             'success' => true,
             'message' => 'Data barang berhasil dihapus!',
         ]);
+    }
+
+    /**
+     * Get TF-IDF & Cosine Similarity match recommendations for a lost/found item
+     */
+    public function matches(Request $request, LostFoundItem $lostFoundItem)
+    {
+        $request->validate([
+            'threshold' => 'nullable|numeric|min:0|max:1',
+            'force' => 'nullable|boolean',
+        ]);
+
+        $threshold = $request->filled('threshold') ? (float) $request->threshold : null;
+        $force = $request->boolean('force');
+        $result = $this->matchingService->getMatchesForItem($lostFoundItem, $force, $threshold);
+
+        return response()->json([
+            'success' => true,
+            'data' => $this->serializeMatchesPayload($result),
+        ]);
+    }
+
+    /**
+     * Recalculate TF-IDF & Cosine Similarity matches for a lost/found item
+     */
+    public function recalculateMatches(Request $request, LostFoundItem $lostFoundItem)
+    {
+        $request->validate([
+            'threshold' => 'nullable|numeric|min:0|max:1',
+        ]);
+
+        $threshold = $request->filled('threshold') ? (float) $request->threshold : null;
+        $result = $this->matchingService->recalculateForItem($lostFoundItem, $threshold);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kecocokan TF-IDF & Cosine Similarity berhasil dihitung ulang.',
+            'data' => $this->serializeMatchesPayload($result),
+        ]);
+    }
+
+    /**
+     * Re-index all active lost & found items (Admin / Satpam)
+     */
+    public function reindexAll(Request $request)
+    {
+        $request->validate([
+            'threshold' => 'nullable|numeric|min:0|max:1',
+        ]);
+
+        $threshold = $request->filled('threshold') ? (float) $request->threshold : null;
+        $summary = $this->matchingService->recalculateAll($threshold);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Re-indexing pencocokan TF-IDF & Cosine Similarity selesai.',
+            'data' => $summary,
+        ]);
+    }
+
+    /**
+     * Mark or unmark a candidate match
+     */
+    public function markCandidate(Request $request, LostFoundItem $lostFoundItem, LostFoundItem $candidateItem)
+    {
+        if (!Auth::user()->isAdmin() && !Auth::user()->isSatpam() && Auth::id() !== $lostFoundItem->user_id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Unauthorized. Hanya pelapor, admin, atau satpam yang dapat menandai kandidat.',
+            ], 403);
+        }
+
+        $request->validate([
+            'action' => 'required|in:mark,unmark',
+        ]);
+
+        $status = $request->action === 'mark' ? 'marked' : 'suggested';
+        $result = $this->matchingService->markCandidate($lostFoundItem, $candidateItem, Auth::id(), $status);
+
+        return response()->json([
+            'success' => true,
+            'message' => $status === 'marked'
+                ? 'Kandidat berhasil ditandai.'
+                : 'Tanda kandidat dibatalkan.',
+            'data' => $result,
+        ]);
+    }
+
+    protected function serializeMatchesPayload(array $matchResult): array
+    {
+        $recommendations = array_map(function (array $rec) {
+            /** @var LostFoundItem $cand */
+            $cand = $rec['candidate_item'];
+            return [
+                'candidate_item' => [
+                    'id' => $cand->id,
+                    'nama_barang' => $cand->nama_barang,
+                    'jenis' => $cand->jenis,
+                    'status' => $cand->status,
+                    'lokasi_ditemukan' => $cand->lokasi_ditemukan,
+                    'deskripsi' => $cand->deskripsi,
+                    'foto_url' => $cand->foto ? Storage::url($cand->foto) : null,
+                    'user' => $cand->user ? [
+                        'id' => $cand->user->id,
+                        'name' => $cand->user->name,
+                        'role' => $cand->user->role,
+                    ] : null,
+                    'created_at' => optional($cand->created_at)->toIso8601String(),
+                ],
+                'similarity_score' => $rec['similarity_score'],
+                'similarity_percent' => $rec['similarity_percent'],
+                'match_level' => $rec['match_level'],
+                'match_level_key' => $rec['match_level_key'],
+                'top_matched_terms' => $rec['top_matched_terms'],
+                'candidate_status' => $rec['candidate_status'],
+                'marked_by' => $rec['marked_by'],
+                'computed_at' => $rec['computed_at'],
+            ];
+        }, $matchResult['recommendations']);
+
+        $matchResult['recommendations'] = $recommendations;
+        return $matchResult;
     }
 
     /**

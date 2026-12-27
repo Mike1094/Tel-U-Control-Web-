@@ -30,6 +30,10 @@
 }
 
 /* Base Styles */
+[x-cloak] {
+    display: none !important;
+}
+
 body {
     font-family: 'Inter', 'Figtree', sans-serif;
     background-color: var(--gray-100);

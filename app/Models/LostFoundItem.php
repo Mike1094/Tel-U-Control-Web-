@@ -35,4 +35,9 @@ class LostFoundItem extends Model
     {
         return $this->hasMany(LostFoundClaim::class, 'lost_found_item_id')->latest();
     }
+
+    public function matches()
+    {
+        return $this->hasMany(LostFoundMatch::class, 'source_item_id')->orderByDesc('similarity_score');
+    }
 }

@@ -115,6 +115,8 @@
                 </div>
             </div>
 
+            @include('lost-found.partials.ml-recommendations')
+
             @if($canViewClaims)
                 <!-- Riwayat Pengajuan Klaim (Privat: hanya Pelapor, Admin, dan Satpam) -->
                 <div class="card">
