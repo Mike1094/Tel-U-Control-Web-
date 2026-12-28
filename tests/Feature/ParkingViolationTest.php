@@ -72,16 +72,41 @@ class ParkingViolationTest extends TestCase
 
         Sanctum::actingAs($users['warga']);
         $this->getJson('/api/v1/parking-violations')->assertStatus(403);
+        $this->postJson('/api/v1/parking-violations', [])->assertStatus(403);
 
-        // Satpam cannot access create/store
+        // Warga gets 403 on create/store too
+        $this->actingAs($users['warga'])->get(route('parking-violations.create'))->assertStatus(403);
+        $this->actingAs($users['warga'])->post(route('parking-violations.store'), [])->assertStatus(403);
+
+        // Civitas, Admin, Satpam can all access create form (anonymous toggle shown only to Civitas)
+        $this->actingAs($users['civitas1'])
+            ->get(route('parking-violations.create'))
+            ->assertOk()
+            ->assertSee('Laporkan Secara Anonim');
+
+        $this->actingAs($users['admin'])
+            ->get(route('parking-violations.create'))
+            ->assertOk()
+            ->assertDontSee('Laporkan Secara Anonim');
+
         $this->actingAs($users['satpam1'])
             ->get(route('parking-violations.create'))
-            ->assertStatus(403);
+            ->assertOk()
+            ->assertDontSee('Laporkan Secara Anonim');
 
-        // Civitas, Admin, Satpam can access index & dashboard with Pelanggaran Parkir sidebar
-        $this->actingAs($users['civitas1'])->get(route('parking-violations.index'))->assertOk();
-        $this->actingAs($users['admin'])->get(route('parking-violations.index'))->assertOk();
-        $this->actingAs($users['satpam1'])->get(route('parking-violations.index'))->assertOk();
+        // Civitas, Admin, Satpam can access index (+ Laporkan Pelanggaran CTA) & dashboard sidebar
+        $this->actingAs($users['civitas1'])
+            ->get(route('parking-violations.index'))
+            ->assertOk()
+            ->assertSee('btn-create-parking-violation');
+        $this->actingAs($users['admin'])
+            ->get(route('parking-violations.index'))
+            ->assertOk()
+            ->assertSee('btn-create-parking-violation');
+        $this->actingAs($users['satpam1'])
+            ->get(route('parking-violations.index'))
+            ->assertOk()
+            ->assertSee('btn-create-parking-violation');
 
         $this->actingAs($users['admin'])->get(route('dashboard'))->assertOk()->assertSee('Pelanggaran Parkir');
         $this->actingAs($users['satpam1'])->get(route('dashboard'))->assertOk()->assertSee('Pelanggaran Parkir');
@@ -120,6 +145,8 @@ class ParkingViolationTest extends TestCase
         $this->assertNotNull($violation);
         $response->assertRedirect(route('parking-violations.show', $violation));
         $this->assertSame('pending', $violation->status);
+        $this->assertNull($violation->validated_by);
+        $this->assertNull($violation->handled_by);
         $this->assertTrue($violation->is_anonymous);
         Storage::disk('public')->assertExists($violation->evidence_image);
 
@@ -129,6 +156,129 @@ class ParkingViolationTest extends TestCase
             'type' => 'parking_violation',
             'notifiable_id' => $violation->id,
         ]);
+    }
+
+    public function test_admin_and_satpam_manual_reports_set_initial_status_ownership_and_notifications(): void
+    {
+        Storage::fake('public');
+        $users = $this->createUsers();
+
+        // 1. Admin creates report -> auto-validated, validated_by filled, is_anonymous forced false
+        $adminResponse = $this->actingAs($users['admin'])
+            ->post(route('parking-violations.store'), [
+                'location' => 'Area Depan Gedung Kuliah',
+                'violation_type' => 'parkir_ganda',
+                'vehicle_type' => 'mobil',
+                'license_plate' => 'D 1111 ADM',
+                'description' => 'Temuan patroli CCTV Admin, mobil parkir ganda.',
+                'evidence_image' => $this->fakePngFile('admin-report.png'),
+                'is_anonymous' => '1',
+            ]);
+
+        $adminViolation = ParkingViolation::where('user_id', $users['admin']->id)->latest('id')->first();
+        $this->assertNotNull($adminViolation);
+        $adminResponse->assertRedirect(route('parking-violations.show', $adminViolation));
+        $this->assertSame('validated', $adminViolation->status);
+        $this->assertSame($users['admin']->id, $adminViolation->validated_by);
+        $this->assertNotNull($adminViolation->validated_at);
+        $this->assertNull($adminViolation->handled_by);
+        $this->assertFalse($adminViolation->is_anonymous);
+        $this->assertSame('Laporan Admin', $adminViolation->source_badge_label);
+        Storage::disk('public')->assertExists($adminViolation->evidence_image);
+
+        // Satpam notified, Admin not self-notified
+        $this->assertDatabaseHas('notification_logs', [
+            'user_id' => $users['satpam1']->id,
+            'type' => 'parking_violation',
+            'notifiable_id' => $adminViolation->id,
+        ]);
+        $this->assertDatabaseMissing('notification_logs', [
+            'user_id' => $users['admin']->id,
+            'notifiable_id' => $adminViolation->id,
+        ]);
+
+        // 2. Satpam creates report -> auto in_progress, handled_by filled, is_anonymous forced false
+        $satpamResponse = $this->actingAs($users['satpam1'])
+            ->post(route('parking-violations.store'), [
+                'location' => 'Selasar Gedung TULT',
+                'violation_type' => 'zona_larangan',
+                'vehicle_type' => 'motor',
+                'license_plate' => 'D 2222 STP',
+                'description' => 'Temuan langsung patroli Satpam di selasar TULT.',
+                'evidence_image' => $this->fakePngFile('satpam-report.png'),
+                'is_anonymous' => '1',
+            ]);
+
+        $satpamViolation = ParkingViolation::where('user_id', $users['satpam1']->id)->latest('id')->first();
+        $this->assertNotNull($satpamViolation);
+        $satpamResponse->assertRedirect(route('parking-violations.show', $satpamViolation));
+        $this->assertSame('in_progress', $satpamViolation->status);
+        $this->assertSame($users['satpam1']->id, $satpamViolation->handled_by);
+        $this->assertNotNull($satpamViolation->started_at);
+        $this->assertNull($satpamViolation->validated_by);
+        $this->assertFalse($satpamViolation->is_anonymous);
+        $this->assertSame('Laporan Satpam', $satpamViolation->source_badge_label);
+        Storage::disk('public')->assertExists($satpamViolation->evidence_image);
+
+        // Admin notified, Satpam1 not self-notified
+        $this->assertDatabaseHas('notification_logs', [
+            'user_id' => $users['admin']->id,
+            'type' => 'parking_violation',
+            'notifiable_id' => $satpamViolation->id,
+        ]);
+        $this->assertDatabaseMissing('notification_logs', [
+            'user_id' => $users['satpam1']->id,
+            'notifiable_id' => $satpamViolation->id,
+        ]);
+
+        // Show page renders completion action panel directly for owning Satpam
+        $this->actingAs($users['satpam1'])
+            ->get(route('parking-violations.show', $satpamViolation))
+            ->assertOk()
+            ->assertSee('btn-complete-violation')
+            ->assertSee('Laporan Satpam');
+
+        // 3. REST API parity checks across Civitas, Admin, Satpam
+        Sanctum::actingAs($users['civitas1']);
+        $apiCivitas = $this->postJson('/api/v1/parking-violations', [
+            'location' => 'Parkiran FIT',
+            'violation_type' => 'parkir_melintang',
+            'vehicle_type' => 'motor',
+            'description' => 'Laporan API Civitas.',
+            'evidence_image' => $this->fakePngFile('api-civitas.png'),
+            'is_anonymous' => true,
+        ])->assertStatus(201);
+        $apiCivitas->assertJsonPath('data.status', 'pending');
+        $apiCivitas->assertJsonPath('data.is_anonymous', true);
+        $apiCivitas->assertJsonPath('data.source_label', 'Laporan Civitas');
+
+        Sanctum::actingAs($users['admin']);
+        $apiAdmin = $this->postJson('/api/v1/parking-violations', [
+            'location' => 'Gerbang Utama',
+            'violation_type' => 'menghalangi_jalur',
+            'vehicle_type' => 'mobil',
+            'description' => 'Laporan API Admin.',
+            'evidence_image' => $this->fakePngFile('api-admin.png'),
+            'is_anonymous' => true,
+        ])->assertStatus(201);
+        $apiAdmin->assertJsonPath('data.status', 'validated');
+        $apiAdmin->assertJsonPath('data.is_anonymous', false);
+        $apiAdmin->assertJsonPath('data.source_label', 'Laporan Admin');
+        $apiAdmin->assertJsonPath('data.validator.id', $users['admin']->id);
+
+        Sanctum::actingAs($users['satpam1']);
+        $apiSatpam = $this->postJson('/api/v1/parking-violations', [
+            'location' => 'Area Kantin',
+            'violation_type' => 'zona_larangan',
+            'vehicle_type' => 'motor',
+            'description' => 'Laporan API Satpam.',
+            'evidence_image' => $this->fakePngFile('api-satpam.png'),
+            'is_anonymous' => true,
+        ])->assertStatus(201);
+        $apiSatpam->assertJsonPath('data.status', 'in_progress');
+        $apiSatpam->assertJsonPath('data.is_anonymous', false);
+        $apiSatpam->assertJsonPath('data.source_label', 'Laporan Satpam');
+        $apiSatpam->assertJsonPath('data.handler.id', $users['satpam1']->id);
     }
 
     public function test_full_lifecycle_anonymity_and_atomic_satpam_claim(): void

@@ -132,7 +132,10 @@
                     Tiket tervalidasi siap diambil regu Satpam • Sedang Anda tangani: <strong>{{ $myInProgressParking ?? 0 }}</strong>
                 </p>
             </div>
-            <a href="{{ route('parking-violations.index') }}" class="btn btn-sm btn-outline-primary">Buka Pelanggaran Parkir</a>
+            <div class="flex items-center space-x-2">
+                <a href="{{ route('parking-violations.create') }}" class="btn btn-sm btn-primary">+ Lapor Pelanggaran</a>
+                <a href="{{ route('parking-violations.index') }}" class="btn btn-sm btn-outline-primary">Buka Pelanggaran Parkir</a>
+            </div>
         </div>
         <div class="overflow-x-auto">
             @if(($readyParkingTasks ?? collect())->isEmpty())

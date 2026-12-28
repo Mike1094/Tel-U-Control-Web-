@@ -182,10 +182,12 @@
                 <div class="card-body space-y-2 text-sm">
                     @if($violation->source === 'manual')
                         @if(Auth::user()->isAdmin())
+                            @if($violation->is_anonymous)
                             <div class="p-3 rounded-lg bg-yellow-50 border border-yellow-200 mb-2">
                                 <p class="text-xs font-semibold text-yellow-800">Akses Khusus Admin (Anti-Spam)</p>
                                 <p class="text-[11px] text-yellow-700">Identitas ini disembunyikan dari publik & Satpam.</p>
                             </div>
+                            @endif
                             <p><span class="text-gray-500">Nama:</span> <strong class="text-gray-900">{{ $violation->user?->name ?? '-' }}</strong></p>
                             <p><span class="text-gray-500">Email:</span> {{ $violation->user?->email ?? '-' }}</p>
                             @if($violation->user?->nim_nip)
@@ -194,7 +196,9 @@
                             <p><span class="text-gray-500">Mode Anonim:</span> {{ $violation->is_anonymous ? 'Aktif' : 'Nonaktif' }}</p>
                         @else
                             <p class="font-medium text-gray-900">{{ $violation->getDisplayReporterFor(Auth::user()) }}</p>
-                            <p class="text-xs text-gray-500">Identitas pelapor dilindungi untuk menjaga keamanan civitas.</p>
+                            @if($violation->is_anonymous)
+                                <p class="text-xs text-gray-500">Identitas pelapor dilindungi untuk menjaga keamanan civitas.</p>
+                            @endif
                         @endif
                     @else
                         <p class="font-medium text-gray-900">{{ $violation->source_badge_label }}</p>

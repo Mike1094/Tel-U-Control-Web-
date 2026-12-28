@@ -8,7 +8,7 @@
                 Koordinasi dan pemantauan tindak lanjut pelanggaran parkir kampus berbasis IoT & Machine Learning.
             </p>
         </div>
-        @if(Auth::user()->role === 'civitas')
+        @if(in_array(Auth::user()->role, ['civitas', 'admin', 'satpam']))
             <a id="btn-create-parking-violation" href="{{ route('parking-violations.create') }}" class="btn btn-primary">
                 <svg class="w-4 h-4 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>

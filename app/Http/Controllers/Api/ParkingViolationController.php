@@ -49,12 +49,6 @@ class ParkingViolationController extends Controller
     public function store(Request $request)
     {
         $user = Auth::user();
-        if ($user->role !== 'civitas') {
-            return response()->json([
-                'success' => false,
-                'message' => 'Hanya Civitas Akademika yang dapat membuat laporan pelanggaran parkir.',
-            ], 403);
-        }
 
         $validated = $request->validate([
             'location' => 'required|string|max:255',
@@ -68,8 +62,12 @@ class ParkingViolationController extends Controller
         ]);
 
         $imagePath = $request->file('evidence_image')->store('parking-violations/evidence', 'public');
+        $initialAttributes = ParkingViolation::manualInitialAttributesFor(
+            $user,
+            $request->boolean('is_anonymous', true)
+        );
 
-        $violation = ParkingViolation::create([
+        $violation = ParkingViolation::create(array_merge([
             'ticket_code' => ParkingViolation::generateTicketCode(),
             'user_id' => $user->id,
             'cctv_id' => $validated['cctv_id'] ?? null,
@@ -80,16 +78,15 @@ class ParkingViolationController extends Controller
             'location' => $validated['location'],
             'description' => $validated['description'],
             'evidence_image' => $imagePath,
-            'is_anonymous' => $request->boolean('is_anonymous', true),
-            'status' => 'pending',
-        ]);
+        ], $initialAttributes));
 
-        ParkingViolationNotificationService::notifyAdminsNewViolation($violation);
+        $violation->setRelation('user', $user);
+        ParkingViolationNotificationService::notifyManualReportCreated($violation, $user);
 
         return response()->json([
             'success' => true,
             'message' => 'Laporan pelanggaran parkir berhasil dibuat.',
-            'data' => $violation->load(['user', 'cctv'])->toRoleSafeArray($user),
+            'data' => $violation->load(['user', 'cctv', 'validator', 'handler'])->toRoleSafeArray($user),
         ], 201);
     }
 

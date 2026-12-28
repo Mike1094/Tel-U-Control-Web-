@@ -2,6 +2,7 @@
     <x-slot name="header">Laporkan Pelanggaran Parkir</x-slot>
 
     <div class="max-w-2xl mx-auto">
+        @if(Auth::user()->role === 'civitas')
         <!-- Privacy Guarantee Banner -->
         <div class="mb-6 p-4 rounded-xl bg-blue-50 border border-blue-200 flex items-start space-x-3">
             <svg class="w-6 h-6 text-blue-600 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -14,6 +15,7 @@
                 </p>
             </div>
         </div>
+        @endif
 
         <div class="card">
             <div class="card-header">
@@ -117,6 +119,7 @@
                         @enderror
                     </div>
 
+                    @if(Auth::user()->role === 'civitas')
                     <!-- Anonymous Toggle (Default Active) -->
                     <div class="p-3.5 rounded-lg bg-gray-50 border border-gray-200 mb-6">
                         <label for="is_anonymous" class="flex items-center space-x-3 cursor-pointer">
@@ -129,6 +132,7 @@
                             </div>
                         </label>
                     </div>
+                    @endif
 
                     <div class="flex items-center justify-between pt-4 border-t border-gray-200">
                         <a id="btn-cancel-parking-violation" href="{{ route('parking-violations.index') }}" class="btn btn-outline">Batal</a>

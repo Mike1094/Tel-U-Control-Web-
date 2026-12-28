@@ -76,6 +76,31 @@ class ParkingViolation extends Model
         return $candidate;
     }
 
+    /**
+     * Build role-based initial status, attribution, and anonymity settings for manual reports.
+     */
+    public static function manualInitialAttributesFor(User $reporter, bool $requestedAnonymous = true): array
+    {
+        return match ($reporter->role) {
+            'admin' => [
+                'status' => 'validated',
+                'validated_by' => $reporter->id,
+                'validated_at' => now(),
+                'is_anonymous' => false,
+            ],
+            'satpam' => [
+                'status' => 'in_progress',
+                'handled_by' => $reporter->id,
+                'started_at' => now(),
+                'is_anonymous' => false,
+            ],
+            default => [
+                'status' => 'pending',
+                'is_anonymous' => $requestedAnonymous,
+            ],
+        };
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
@@ -160,7 +185,11 @@ class ParkingViolation extends Model
         return match ($this->source) {
             'ml_cctv' => 'AI Detection - YOLOv8',
             'iot' => 'IoT Sensor Node',
-            default => 'Laporan Civitas',
+            default => match ($this->user?->role) {
+                'admin' => 'Laporan Admin',
+                'satpam' => 'Laporan Satpam',
+                default => 'Laporan Civitas',
+            },
         };
     }
 

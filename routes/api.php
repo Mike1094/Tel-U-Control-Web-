@@ -156,7 +156,7 @@ Route::prefix('v1')->middleware('auth:sanctum')->group(function () {
     Route::prefix('parking-violations')->middleware('role:admin,satpam,civitas')->group(function () {
         Route::get('/', [ApiParkingViolationController::class, 'index']);
         Route::post('/', [ApiParkingViolationController::class, 'store'])
-            ->middleware('role:civitas');
+            ->middleware('role:admin,satpam,civitas');
         Route::get('/statistics', [ApiParkingViolationController::class, 'statistics'])
             ->middleware('role:admin');
         Route::get('/{parkingViolation}', [ApiParkingViolationController::class, 'show']);

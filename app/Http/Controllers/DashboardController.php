@@ -118,7 +118,7 @@ class DashboardController extends Controller
         ];
 
         // Parking violation tasks (ready / validated & in progress by this satpam)
-        $readyParkingTasks = ParkingViolation::with('cctv')
+        $readyParkingTasks = ParkingViolation::with(['user', 'cctv'])
             ->where('status', 'validated')
             ->latest()
             ->take(5)

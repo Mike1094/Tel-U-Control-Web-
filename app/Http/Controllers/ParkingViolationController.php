@@ -160,10 +160,6 @@ class ParkingViolationController extends Controller
 
     public function create()
     {
-        if (Auth::user()->role !== 'civitas') {
-            abort(403, 'Hanya Civitas Akademika yang dapat membuat laporan manual di modul ini.');
-        }
-
         $cctvs = Cctv::where('status', 'online')->orderBy('name')->get();
 
         return view('parking-violations.create', compact('cctvs'));
@@ -171,9 +167,7 @@ class ParkingViolationController extends Controller
 
     public function store(Request $request)
     {
-        if (Auth::user()->role !== 'civitas') {
-            abort(403, 'Hanya Civitas Akademika yang dapat membuat laporan manual di modul ini.');
-        }
+        $user = Auth::user();
 
         $validated = $request->validate([
             'location' => 'required|string|max:255',
@@ -188,10 +182,14 @@ class ParkingViolationController extends Controller
         ]);
 
         $imagePath = $request->file('evidence_image')->store('parking-violations/evidence', 'public');
+        $initialAttributes = ParkingViolation::manualInitialAttributesFor(
+            $user,
+            $request->boolean('is_anonymous', true)
+        );
 
-        $violation = ParkingViolation::create([
+        $violation = ParkingViolation::create(array_merge([
             'ticket_code' => ParkingViolation::generateTicketCode(),
-            'user_id' => Auth::id(),
+            'user_id' => $user->id,
             'cctv_id' => $validated['cctv_id'] ?? null,
             'source' => 'manual',
             'violation_type' => $validated['violation_type'],
@@ -200,15 +198,20 @@ class ParkingViolationController extends Controller
             'location' => $validated['location'],
             'description' => $validated['description'],
             'evidence_image' => $imagePath,
-            'is_anonymous' => $request->boolean('is_anonymous', true),
-            'status' => 'pending',
-        ]);
+        ], $initialAttributes));
 
-        ParkingViolationNotificationService::notifyAdminsNewViolation($violation);
+        $violation->setRelation('user', $user);
+        ParkingViolationNotificationService::notifyManualReportCreated($violation, $user);
+
+        $successMessage = match ($user->role) {
+            'admin' => "Laporan {$violation->ticket_code} berhasil dibuat, langsung tervalidasi, dan diteruskan ke regu Satpam.",
+            'satpam' => "Laporan {$violation->ticket_code} berhasil dibuat dan langsung masuk daftar penindakan Anda (In Progress).",
+            default => "Laporan {$violation->ticket_code} berhasil dikirim secara aman dan sedang menunggu verifikasi Admin.",
+        };
 
         return redirect()
             ->route('parking-violations.show', $violation)
-            ->with('success', "Laporan {$violation->ticket_code} berhasil dikirim secara aman dan sedang menunggu verifikasi Admin.");
+            ->with('success', $successMessage);
     }
 
     public function show(ParkingViolation $parkingViolation)

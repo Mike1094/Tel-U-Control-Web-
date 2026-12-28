@@ -45,7 +45,7 @@ class ParkingViolationNotificationService
             ]);
         }
 
-        if ($violation->user_id) {
+        if ($violation->user_id && $violation->user_id !== $violation->validated_by) {
             NotificationLog::create([
                 'user_id' => $violation->user_id,
                 'type' => 'parking_violation',
@@ -91,7 +91,7 @@ class ParkingViolationNotificationService
             ]);
         }
 
-        if ($violation->user_id) {
+        if ($violation->user_id && $violation->user_id !== $satpam->id && $violation->user?->role !== 'admin') {
             NotificationLog::create([
                 'user_id' => $violation->user_id,
                 'type' => 'parking_violation',
@@ -120,7 +120,7 @@ class ParkingViolationNotificationService
             ]);
         }
 
-        if ($violation->user_id) {
+        if ($violation->user_id && $violation->user_id !== $satpam->id && $violation->user?->role !== 'admin') {
             NotificationLog::create([
                 'user_id' => $violation->user_id,
                 'type' => 'parking_violation',
@@ -131,5 +131,17 @@ class ParkingViolationNotificationService
                 'notifiable_id' => $violation->id,
             ]);
         }
+    }
+
+    /**
+     * Dispatch initial workflow notifications matching the reporter role's starting status.
+     */
+    public static function notifyManualReportCreated(ParkingViolation $violation, User $reporter): void
+    {
+        match ($violation->status) {
+            'validated' => self::notifyValidated($violation),
+            'in_progress' => self::notifyInProgress($violation, $reporter),
+            default => self::notifyAdminsNewViolation($violation),
+        };
     }
 }
